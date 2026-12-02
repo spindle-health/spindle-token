@@ -2,7 +2,10 @@
 
 All notable changes to `spindle-token` will be documented in this file.
 
-## 2.5.0
+## 3.0.0
+
+The library's major version now matches the newest OPPRL protocol version it
+implements, v3. Existing v0-v2 code keeps working without changes.
 
 ### Post-Quantum Cryptography
 
