@@ -19,6 +19,12 @@ def _mlkem_keypair() -> tuple[bytes, bytes]:
     )
 
 
+def _passthrough_udf(function, returnType):
+    # Stands in for pyspark's udf, including the asNondeterministic() call v3 makes.
+    function.asNondeterministic = lambda: function
+    return function
+
+
 def test_v3_opprl_api_is_exported() -> None:
     from spindle_token.opprl import OpprlV3
 
@@ -31,7 +37,7 @@ def test_v3_protocol_routes_tokenize_and_transcrypt_calls(monkeypatch) -> None:
     from spindle_token.opprl import OpprlV3
 
     private_seed, public_key = _mlkem_keypair()
-    monkeypatch.setattr(v3_module, "udf", lambda function, returnType: function)
+    monkeypatch.setattr(v3_module, "udf", _passthrough_udf)
     monkeypatch.setattr(
         v3_module.v0,
         "_tokenize_impl",
@@ -73,7 +79,7 @@ def test_v3_protocol_rejects_invalid_keys_and_missing_recipient_key(monkeypatch)
     from spindle_token.opprl import OpprlV3
 
     private_seed, public_key = _mlkem_keypair()
-    monkeypatch.setattr(v3_module, "udf", lambda function, returnType: function)
+    monkeypatch.setattr(v3_module, "udf", _passthrough_udf)
 
     with pytest.raises(ValueError):
         OpprlV3.protocol.bind(private_seed[:-1], public_key)
