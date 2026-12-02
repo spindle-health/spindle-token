@@ -891,3 +891,41 @@ class TestTranscryptCommands:
             "test_key.pem",
             "tokens.csv",
         ]
+
+
+class TestKeygenCommand:
+    def test_defaults_to_mlkem_and_writes_usable_keys(self, tmp_path):
+        from cryptography.hazmat.primitives.asymmetric import mlkem
+
+        private_path = tmp_path / "private.key"
+        public_path = tmp_path / "public.key"
+        result = CliRunner().invoke(cli, ["keygen", str(private_path), str(public_path)])
+
+        assert result.exit_code == 0, result.output
+        private_key = mlkem.MLKEM768PrivateKey.from_seed_bytes(private_path.read_bytes())
+        assert private_key.public_key() == mlkem.MLKEM768PublicKey.from_public_bytes(
+            public_path.read_bytes()
+        )
+        assert (private_path.stat().st_mode & 0o777) == 0o600
+
+    def test_rsa_writes_pem_keys(self, tmp_path):
+        private_path = tmp_path / "private.pem"
+        public_path = tmp_path / "public.pem"
+        result = CliRunner().invoke(
+            cli, ["keygen", "--algorithm", "rsa", str(private_path), str(public_path)]
+        )
+
+        assert result.exit_code == 0, result.output
+        assert private_path.read_bytes().startswith(b"-----BEGIN PRIVATE KEY-----")
+        assert public_path.read_bytes().startswith(b"-----BEGIN PUBLIC KEY-----")
+
+    def test_refuses_to_overwrite_existing_keys(self, tmp_path):
+        private_path = tmp_path / "private.key"
+        private_path.write_bytes(b"existing")
+        result = CliRunner().invoke(
+            cli, ["keygen", str(private_path), str(tmp_path / "public.key")]
+        )
+
+        assert result.exit_code != 0
+        assert "already exists" in result.output
+        assert private_path.read_bytes() == b"existing"

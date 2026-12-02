@@ -32,7 +32,7 @@ def test_base_package_imports_without_pyspark() -> None:
         import spindle_token._cli
         import spindle_token.opprl
 
-        assert spindle_token.__version__ == "2.4.2"
+        assert spindle_token.__version__ == "2.5.0"
         assert spindle_token.TokenProtocol is not None
         assert spindle_token.__all__ == [
             "PiiAttribute",
@@ -45,6 +45,7 @@ def test_base_package_imports_without_pyspark() -> None:
             "transcode_in",
             "generate_pem_keys",
             "generate_mlkem_keys",
+            "generate_keys",
         ]
 
         private_key, public_key = spindle_token.generate_pem_keys()
@@ -130,3 +131,19 @@ def test_generate_mlkem_keys_returns_a_seed_and_matching_raw_public_key() -> Non
     assert len(private_seed) == 64
     assert len(public_key) == 1184
     assert public_key == reconstructed_public_key
+
+
+def test_generate_keys_defaults_to_mlkem_and_supports_rsa() -> None:
+    import pytest
+    from spindle_token import generate_keys
+
+    private_seed, public_key = generate_keys()
+    assert len(private_seed) == 64
+    assert not public_key.startswith(b"-----BEGIN")
+
+    private_pem, public_pem = generate_keys("rsa")
+    assert private_pem.startswith(b"-----BEGIN PRIVATE KEY-----")
+    assert public_pem.startswith(b"-----BEGIN PUBLIC KEY-----")
+
+    with pytest.raises(ValueError, match="Unknown key algorithm"):
+        generate_keys("dsa")  # type: ignore[arg-type]

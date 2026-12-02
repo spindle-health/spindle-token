@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import shutil
 import tempfile
 from collections.abc import Iterable, Iterator, Mapping
@@ -284,6 +285,37 @@ def tokenize(
         write_single_file(dfw, str(output_path))
     else:
         dfw.save(str(output_path))
+
+
+@cli.command()
+@click.option(
+    "-a",
+    "--algorithm",
+    type=click.Choice(("ml-kem", "rsa"), case_sensitive=False),
+    default="ml-kem",
+    show_default=True,
+    help="ml-kem keys are used with OPPRL v3 tokens; rsa keys with v1/v2 tokens.",
+)
+@click.argument("private_key", type=click.Path(exists=False, dir_okay=False))
+@click.argument("public_key", type=click.Path(exists=False, dir_okay=False))
+def keygen(algorithm: str, private_key: str, public_key: str):
+    """Generate a new key pair.
+
+    Writes the secret key to PRIVATE_KEY and the shareable key to PUBLIC_KEY. Existing files are
+    never overwritten. ML-KEM keys are written as raw bytes and RSA keys as PEM, matching what
+    the --key and --recipient options expect.
+    """
+    from spindle_token import generate_keys
+
+    for path in (private_key, public_key):
+        if Path(path).exists():
+            raise click.ClickException(f"{path} already exists; refusing to overwrite it.")
+
+    private, public = generate_keys(algorithm.lower())  # type: ignore[arg-type]
+    fd = os.open(private_key, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "wb") as f:
+        f.write(private)
+    Path(public_key).write_bytes(public)
 
 
 @cli.group()

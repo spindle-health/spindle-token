@@ -34,6 +34,15 @@ spindle-token tokenize \
     pii.csv tokens.csv
 ```
 
+### Generating Keys
+
+Use the `keygen` command to create a key pair. It defaults to ML-KEM keys for OPPRL v3; pass `--algorithm rsa` for v1/v2 PEM keys. It never overwrites existing files, and it creates the private key file readable only by you.
+
+```
+spindle-token keygen private.key public.key
+spindle-token keygen --algorithm rsa private.pem public.pem
+```
+
 ### Encryption Keys
 
 The OPPRL protocol leaves the responsibility of encryption key management to the user. Key format depends on the protocol version selected by the tokens:

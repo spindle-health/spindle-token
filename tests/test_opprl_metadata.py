@@ -90,3 +90,20 @@ def test_opprl_v2_metadata_matches_runtime_tokens_in_order() -> None:
         assert token_metadata.version == "v2"
         assert token_metadata.name == runtime_token.name
         assert token_metadata.attribute_ids == tuple(runtime_token.attribute_ids)
+
+
+def test_opprl_v3_metadata_matches_runtime_tokens_in_order() -> None:
+    from spindle_token.opprl.metadata import get_opprl_v3_token_by_name, get_opprl_v3_tokens
+    from spindle_token.opprl.v3 import OpprlV3
+
+    metadata = get_opprl_v3_tokens()
+
+    assert len(metadata) == 13
+    for token_metadata in metadata:
+        runtime_token = getattr(OpprlV3, token_metadata.token_id)
+        assert token_metadata.protocol == "opprl"
+        assert token_metadata.version == "v3"
+        assert token_metadata.name == runtime_token.name
+        assert token_metadata.attribute_ids == tuple(runtime_token.attribute_ids)
+    assert get_opprl_v3_token_by_name("opprl_token_11v3").token_id == "token11"
+    assert get_opprl_v3_token_by_name("opprl_token_11v2") is None

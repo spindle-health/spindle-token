@@ -1,6 +1,6 @@
 [project]
 name = "spindle-token"
-version = "2.4.2"
+version = "2.5.0"
 description = "PySpark implementation of the Open Privacy Preserving Record Linkage protocol."
 authors = [{ name = "Eddie Pantridge", email = "eddie@spindlehealth.com" }]
 readme = "README.md"

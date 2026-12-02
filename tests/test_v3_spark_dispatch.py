@@ -49,10 +49,16 @@ def _keypair() -> tuple[bytes, bytes]:
     return private_key.private_bytes_raw(), public_key
 
 
+def _passthrough_udf(function, returnType):
+    # Stands in for pyspark's udf, including the asNondeterministic() call v3 makes.
+    function.asNondeterministic = lambda: function
+    return function
+
+
 def test_v3_tokenize_dispatch_uses_base64_seed_without_rsa_parsing(monkeypatch) -> None:
     private_seed, _ = _keypair()
     monkeypatch.setenv("SPINDLE_TOKEN_PRIVATE_KEY", base64.b64encode(private_seed).decode())
-    monkeypatch.setattr(v3_module, "udf", lambda function, returnType: function)
+    monkeypatch.setattr(v3_module, "udf", _passthrough_udf)
     monkeypatch.setattr(spark_api, "col", _FakeColumn)
     monkeypatch.setattr(
         v3_module.v0,
@@ -83,7 +89,7 @@ def test_v3_transcrypt_dispatch_uses_base64_keys_and_skips_rsa_parsing(monkeypat
     monkeypatch.setenv(
         "SPINDLE_TOKEN_RECIPIENT_PUBLIC_KEY", base64.b64encode(recipient_public_key).decode()
     )
-    monkeypatch.setattr(v3_module, "udf", lambda function, returnType: function)
+    monkeypatch.setattr(v3_module, "udf", _passthrough_udf)
     monkeypatch.setattr(spark_api, "col", _FakeColumn)
     monkeypatch.setattr(
         v3_module.v0,

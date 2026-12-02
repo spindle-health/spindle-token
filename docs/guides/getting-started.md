@@ -55,23 +55,23 @@ Public keys don't need to be managed as secrets. For v1/v2, specify the recipien
 
 ### Generating New Keys
 
-Spindle-token expects encryption keys to be represented with the [PEM](https://en.wikipedia.org/wiki/Privacy-Enhanced_Mail) encoding. Private keys should use the [PKCS #8](https://en.wikipedia.org/wiki/PKCS_8) format and public keys should be formatted as [SubjectPublicKeyInfo](https://www.rfc-editor.org/rfc/rfc5280#section-4.1). It is recommended to use a key size of 2048 bits.
-
-You can generate these keys using tools like [`openssl`](https://www.openssl.org/) or by calling the `generate_pem_keys` function provided by spindle-token. This function will return a `tuple` containing 2 instances of `bytes`. The first is the PEM data for your private key that you must keep secret. The second is the PEM data for your public key that can may share with the parties you intend to receive data from.
-
-You can decode these keys into strings of text (using UTF-8) or write them into a `.pem` file for later use.
-
-### OPPRL v3 Keys
-
-OPPRL v3 uses ML-KEM-768 instead of RSA. Its private key is a raw 64-byte seed and its public key is 1,184 raw bytes; neither is PEM. Generate a matching pair with `generate_mlkem_keys()`:
+New deployments should use OPPRL v3, which uses the post-quantum ML-KEM key encapsulation mechanism instead of RSA. `generate_keys()` defaults to ML-KEM and returns a `tuple` of 2 `bytes` values: the private key, which you must keep secret, and the public key, which you share with the parties you will receive data from.
 
 ```python
-from spindle_token import generate_mlkem_keys
+from spindle_token import generate_keys
 
-private_seed, public_key = generate_mlkem_keys()
+private_seed, public_key = generate_keys()  # Same as generate_keys("ml-kem")
 ```
 
-Pass these raw byte values to the tokenization and transcryption functions. If using the environment variables instead, set `SPINDLE_TOKEN_PRIVATE_KEY` to the base64-encoded seed and `SPINDLE_TOKEN_RECIPIENT_PUBLIC_KEY` to the base64-encoded public key. For v1/v2, those same variables continue to contain RSA PEM text. Process v3 tokens separately from tokens of other protocol versions; their key formats and tokens are incompatible.
+ML-KEM keys are raw bytes, not PEM: the private key is a 64-byte seed and the public key is 1,184 bytes. Pass these byte values directly to the tokenization and transcryption functions. If you use the environment variables instead, set `SPINDLE_TOKEN_PRIVATE_KEY` to the base64-encoded seed and `SPINDLE_TOKEN_RECIPIENT_PUBLIC_KEY` to the base64-encoded public key. Line-wrapped base64, such as the default output of the `base64` command, is accepted. You can also write a key pair to files from the command line with `spindle-token keygen private.key public.key`.
+
+Process v3 tokens separately from tokens of other protocol versions. Their key formats differ and their tokens do not match.
+
+#### RSA keys for OPPRL v1/v2
+
+OPPRL v1 and v2 use RSA keys in the [PEM](https://en.wikipedia.org/wiki/Privacy-Enhanced_Mail) encoding. Private keys should use the [PKCS #8](https://en.wikipedia.org/wiki/PKCS_8) format and public keys should be formatted as [SubjectPublicKeyInfo](https://www.rfc-editor.org/rfc/rfc5280#section-4.1). It is recommended to use a key size of 2048 bits.
+
+You can generate these keys using tools like [`openssl`](https://www.openssl.org/), or with `generate_keys("rsa")` or `generate_pem_keys()` from spindle-token. You can decode these keys into strings of text (using UTF-8) or write them into a `.pem` file for later use.
 
 ``` python
 from spindle_token import generate_pem_keys

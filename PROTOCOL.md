@@ -211,6 +211,21 @@ implementations, this section describes the suite of relevant
 transformations as functions. These functions are referenced throughout
 the remainder of this document to describe the behavior of data flows.
 
+### `AES_GCM_DECRYPT`
+
+Version 3 only. `AES_GCM_DECRYPT(key, nonce, ciphertext, associated_data)`
+decrypts and authenticates `ciphertext` with AES-256-GCM using a 32-byte
+`key`, a 12-byte `nonce`, and a 16-byte authentication tag that is the last
+16 bytes of `ciphertext` \[NIST SP 800-38D\]. If authentication fails, the
+input must be rejected and no plaintext returned.
+
+### `AES_GCM_ENCRYPT`
+
+Version 3 only. `AES_GCM_ENCRYPT(key, nonce, plaintext, associated_data)`
+encrypts `plaintext` with AES-256-GCM using a 32-byte `key` and a 12-byte
+`nonce` \[NIST SP 800-38D\]. The output is the ciphertext followed by the
+16-byte authentication tag.
+
 ### `ALPHA_WS_ONLY`
 
 Remove all characters of a string aside from alpha characters 
@@ -257,6 +272,12 @@ function (MGF1) and the hashing algorithm \[RFC 8017\].
 See <a href="#rsa_key" class="ref">Section 3.1</a> for more details about the RSA
 key pair.
 
+### `DERIVE_AES_KEY_V3`
+
+Version 3 only. Derives the 32-byte tokenization key from a 64-byte
+ML-KEM-768 private seed as described in
+<a href="#aes_key_v3" class="ref">Section 3.4</a>.
+
 ### `DIGITS_ONLY`
 
 Removes all non-digit characters from a string of text.
@@ -297,6 +318,12 @@ Returns the given date as a formatted string in the `yyyy-MM-dd` format.
 
 Example: `FORMAT_DATE(date) => "1997-01-01"`
 
+### `HKDF_SHA256`
+
+Version 3 only. `HKDF_SHA256(input_key_material, salt, info, length)`
+derives `length` bytes using HKDF with SHA-256 \[RFC 5869\]. A `salt` of
+`None` means the salt is omitted.
+
 ### `IS_VALID_SSN`
 
 Returns `TRUE` if the input string is a valid US Social Security Number
@@ -326,6 +353,18 @@ Returns the Metaphone phonetic encoding of a string
 
 Example: `METAPHONE("Healthcare") => "HL0KR"`
 
+### `ML_KEM_768_DECAPSULATE`
+
+Version 3 only. `ML_KEM_768_DECAPSULATE(private_key_seed, kem_ciphertext)`
+expands the 64-byte seed into an ML-KEM-768 decapsulation key and returns
+the 32-byte shared secret for the 1,088-byte `kem_ciphertext` \[FIPS 203\].
+
+### `ML_KEM_768_ENCAPSULATE`
+
+Version 3 only. `ML_KEM_768_ENCAPSULATE(public_key)` takes a 1,184-byte
+ML-KEM-768 encapsulation key and returns a 32-byte shared secret and a
+1,088-byte ciphertext \[FIPS 203\].
+
 ### `NULL_IF_NOT`
 
 Takes a boolean condition and a value. If the condition is true, returns
@@ -341,6 +380,11 @@ Example:
 
 Parses a date (or timestamp) from a string of text. The exact logic will
 vary by use case depending on the format of the input string.
+
+### `RANDOM_BYTES`
+
+Version 3 only. `RANDOM_BYTES(n)` returns `n` bytes from a
+cryptographically secure random number generator.
 
 ### `REMAP`
 

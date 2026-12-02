@@ -44,9 +44,10 @@ class _ProtocolV3(TokenProtocol):
         self.decrypt_aes = udf(make_deterministic_decrypter(aes_key), returnType=BinaryType())
         self.encrypt_kem = None
         if recipient_public_key:
+            # Each call draws a fresh encapsulation and nonce, so Spark must not re-evaluate it.
             self.encrypt_kem = udf(
                 make_kem_encrypter(recipient_public_key), returnType=BinaryType()
-            )
+            ).asNondeterministic()
         self.decrypt_kem = udf(make_kem_decrypter(private_key_seed), returnType=BinaryType())
 
     def tokenize(self, attribute_ids: list[str]) -> Column:

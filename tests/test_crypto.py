@@ -254,12 +254,9 @@ def test_v3_kem_decrypter_rejects_modified_aes_gcm_tag() -> None:
     ciphertext[-1] ^= 1
     decrypt = _crypto.make_kem_decrypter(private_key.private_bytes_raw())
 
-    try:
+    with pytest.raises(ValueError, match="Could not authenticate") as exc_info:
         decrypt(ciphertext)
-    except InvalidTag:
-        pass
-    else:
-        raise AssertionError("expected modified AES-GCM tag to be rejected")
+    assert isinstance(exc_info.value.__cause__, InvalidTag)
 
 
 def test_v3_kem_helpers_are_picklable_for_spark_workers() -> None:
@@ -314,7 +311,7 @@ def test_v3_kem_decrypter_rejects_tampering_in_every_envelope_component(
     envelope[tampered_offset] ^= 1
     decrypt = _crypto.make_kem_decrypter(private_key.private_bytes_raw())
 
-    with pytest.raises(InvalidTag):
+    with pytest.raises(ValueError, match="Could not authenticate"):
         decrypt(envelope)
 
 
@@ -325,7 +322,7 @@ def test_v3_kem_decrypter_rejects_an_envelope_for_another_recipient() -> None:
     envelope = _crypto.make_kem_encrypter(public_key)(bytearray(b"h" * 64))
     decrypt = _crypto.make_kem_decrypter(other_recipient.private_bytes_raw())
 
-    with pytest.raises(InvalidTag):
+    with pytest.raises(ValueError, match="Could not authenticate"):
         decrypt(bytearray(envelope))
 
 
@@ -360,3 +357,18 @@ def test_v3_key_environment_variables_report_missing_values(monkeypatch) -> None
         _crypto.private_key_from_env(raw_base64=True)
     with pytest.raises(ValueError, match="No recipient ML-KEM-768 public key"):
         _crypto.public_key_from_env(raw_base64=True)
+
+
+def test_v3_key_environment_variables_accept_line_wrapped_base64(monkeypatch) -> None:
+    private_seed = bytes(range(64))
+    public_key = bytes(range(256)) * 4 + bytes(range(160))
+
+    def wrapped(data: bytes) -> str:
+        encoded = base64.b64encode(data).decode()
+        return "\n".join(encoded[i : i + 76] for i in range(0, len(encoded), 76)) + "\n"
+
+    monkeypatch.setenv("SPINDLE_TOKEN_PRIVATE_KEY", wrapped(private_seed))
+    monkeypatch.setenv("SPINDLE_TOKEN_RECIPIENT_PUBLIC_KEY", wrapped(public_key))
+
+    assert _crypto.private_key_from_env(raw_base64=True) == private_seed
+    assert _crypto.public_key_from_env(raw_base64=True) == public_key

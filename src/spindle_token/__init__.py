@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from functools import lru_cache
 from importlib import import_module
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 from warnings import warn
 
 from cryptography.hazmat.primitives.asymmetric import mlkem, rsa
@@ -30,7 +30,7 @@ from spindle_token.core import PiiAttribute, Token, TokenProtocol
 if TYPE_CHECKING:
     from pyspark.sql import Column, DataFrame
 
-__version__ = "2.4.2"
+__version__ = "2.5.0"
 
 __all__ = [
     "PiiAttribute",
@@ -43,6 +43,7 @@ __all__ = [
     "transcode_in",
     "generate_pem_keys",
     "generate_mlkem_keys",
+    "generate_keys",
 ]
 
 
@@ -156,3 +157,24 @@ def generate_mlkem_keys() -> tuple[bytes, bytes]:
         format=PublicFormat.Raw,
     )
     return private_seed, public_key
+
+
+def generate_keys(algorithm: Literal["ml-kem", "rsa"] = "ml-kem") -> tuple[bytes, bytes]:
+    """Generate a key pair for the chosen algorithm. Defaults to post-quantum ML-KEM.
+
+    Use `"ml-kem"` keys with OPPRL v3 tokens and `"rsa"` keys with OPPRL v1/v2 tokens.
+
+    Arguments:
+        algorithm:
+            `"ml-kem"` (default) returns a raw ML-KEM private seed and raw public key, as
+            [`generate_mlkem_keys`][spindle_token.generate_mlkem_keys] does. `"rsa"` returns a
+            2048-bit RSA key pair in PEM, as [`generate_pem_keys`][spindle_token.generate_pem_keys] does.
+
+    Returns:
+        A tuple containing the private key and public key bytes.
+    """
+    if algorithm == "ml-kem":
+        return generate_mlkem_keys()
+    if algorithm == "rsa":
+        return generate_pem_keys()
+    raise ValueError(f"Unknown key algorithm {algorithm!r}; expected 'ml-kem' or 'rsa'.")

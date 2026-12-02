@@ -1,6 +1,7 @@
 import base64
 import binascii
 import os
+from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import mlkem, padding, rsa
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
@@ -188,6 +189,8 @@ class _KemDecrypter:
         return self._key
 
     def __call__(self, message: bytearray | None) -> bytes | None:
+        # Empty input is rejected rather than nulled: an empty ephemeral token fails
+        # the length check, as PROTOCOL.md section 7.4 requires.
         if message is None:
             return None
 
@@ -205,7 +208,13 @@ class _KemDecrypter:
 
         shared_secret = self._get_key().decapsulate(kem_ciphertext)
         aes_key = _derive_v3_transcrypt_key(shared_secret)
-        return AESGCM(aes_key).decrypt(nonce, ciphertext, _V3_TRANSCRYPT_AAD)
+        try:
+            return AESGCM(aes_key).decrypt(nonce, ciphertext, _V3_TRANSCRYPT_AAD)
+        except InvalidTag as exc:
+            raise ValueError(
+                "Could not authenticate v3 ephemeral token. The private seed may not match the "
+                "public key the sender used, or the token was corrupted or tampered with."
+            ) from exc
 
 
 def _derive_v3_transcrypt_key(shared_secret: bytes) -> bytes:
@@ -272,6 +281,11 @@ _PRIVATE_KEY_ENV_VAR = "SPINDLE_TOKEN_PRIVATE_KEY"
 _RECIPIENT_PUBLIC_KEY_ENV_VAR = "SPINDLE_TOKEN_RECIPIENT_PUBLIC_KEY"
 
 
+def _b64decode_key(value: str) -> bytes:
+    # Ignore whitespace so line-wrapped output from `base64`/`openssl base64` is accepted.
+    return base64.b64decode("".join(value.split()), validate=True)
+
+
 def private_key_from_env(raw_base64: bool = False) -> bytes:
     if _PRIVATE_KEY_ENV_VAR not in os.environ:
         if raw_base64:
@@ -285,7 +299,7 @@ def private_key_from_env(raw_base64: bool = False) -> bytes:
     value = os.environ[_PRIVATE_KEY_ENV_VAR]
     if raw_base64:
         try:
-            return base64.b64decode(value, validate=True)
+            return _b64decode_key(value)
         except (binascii.Error, ValueError) as exc:
             raise ValueError(
                 f"{_PRIVATE_KEY_ENV_VAR} must contain a base64-encoded ML-KEM-768 seed."
@@ -306,7 +320,7 @@ def public_key_from_env(raw_base64: bool = False) -> bytes:
     value = os.environ[_RECIPIENT_PUBLIC_KEY_ENV_VAR]
     if raw_base64:
         try:
-            return base64.b64decode(value, validate=True)
+            return _b64decode_key(value)
         except (binascii.Error, ValueError) as exc:
             raise ValueError(
                 f"{_RECIPIENT_PUBLIC_KEY_ENV_VAR} must contain a base64-encoded ML-KEM-768 public key."
