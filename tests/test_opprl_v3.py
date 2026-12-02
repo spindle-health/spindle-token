@@ -12,7 +12,7 @@ from spindle_token import tokenize, transcrypt_in, transcrypt_out
 
 
 def _mlkem_keypair() -> tuple[bytes, bytes]:
-    private_key = mlkem.MLKEM768PrivateKey.generate()
+    private_key = mlkem.MLKEM1024PrivateKey.generate()
     return (
         private_key.private_bytes_raw(),
         private_key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw),
@@ -87,7 +87,7 @@ def test_v3_protocol_rejects_invalid_keys_and_missing_recipient_key(monkeypatch)
         OpprlV3.protocol.bind(private_seed, public_key[:-1])
 
     protocol = OpprlV3.protocol.bind(private_seed, None)
-    with pytest.raises(ValueError, match="No recipient ML-KEM-768 public key"):
+    with pytest.raises(ValueError, match="No recipient ML-KEM-1024 public key"):
         protocol.transcrypt_out("token")
 
 
@@ -158,6 +158,6 @@ def test_v3_tokenization_and_transcryption_use_raw_mlkem_keys(spark) -> None:
 
     assert token.name == "opprl_token_1v3"
     assert token.protocol.factory_id == "opprl.v3"
-    assert len(base64.b64decode(wire_token)) == 1180
+    assert len(base64.b64decode(wire_token)) == 1660
     assert sender_tokens.first()[token.name] != expected_tokens.first()[token.name]
     assertDataFrameEqual(recipient_tokens, expected_tokens)

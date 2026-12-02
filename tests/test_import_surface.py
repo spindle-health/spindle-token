@@ -122,14 +122,14 @@ def test_generate_mlkem_keys_returns_a_seed_and_matching_raw_public_key() -> Non
     from spindle_token import generate_mlkem_keys
 
     private_seed, public_key = generate_mlkem_keys()
-    reconstructed_private_key = mlkem.MLKEM768PrivateKey.from_seed_bytes(private_seed)
+    reconstructed_private_key = mlkem.MLKEM1024PrivateKey.from_seed_bytes(private_seed)
     reconstructed_public_key = reconstructed_private_key.public_key().public_bytes(
         encoding=Encoding.Raw,
         format=PublicFormat.Raw,
     )
 
     assert len(private_seed) == 64
-    assert len(public_key) == 1184
+    assert len(public_key) == 1568
     assert public_key == reconstructed_public_key
 
 

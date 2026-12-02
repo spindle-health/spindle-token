@@ -44,7 +44,7 @@ class _FakeDataFrame:
 
 
 def _keypair() -> tuple[bytes, bytes]:
-    private_key = mlkem.MLKEM768PrivateKey.generate()
+    private_key = mlkem.MLKEM1024PrivateKey.generate()
     public_key = private_key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
     return private_key.private_bytes_raw(), public_key
 

@@ -902,8 +902,8 @@ class TestKeygenCommand:
         result = CliRunner().invoke(cli, ["keygen", str(private_path), str(public_path)])
 
         assert result.exit_code == 0, result.output
-        private_key = mlkem.MLKEM768PrivateKey.from_seed_bytes(private_path.read_bytes())
-        assert private_key.public_key() == mlkem.MLKEM768PublicKey.from_public_bytes(
+        private_key = mlkem.MLKEM1024PrivateKey.from_seed_bytes(private_path.read_bytes())
+        assert private_key.public_key() == mlkem.MLKEM1024PublicKey.from_public_bytes(
             public_path.read_bytes()
         )
         assert (private_path.stat().st_mode & 0o777) == 0o600

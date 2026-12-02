@@ -215,7 +215,7 @@ def common_options(func):
         "--key",
         envvar=_PRIVATE_KEY_ENV_VAR + "_FILE",
         type=click.File(mode="rb"),
-        help="The private key file: RSA PEM for v1/v2 or a raw ML-KEM-768 seed for v3.",
+        help="The private key file: RSA PEM for v1/v2 or a raw ML-KEM-1024 seed for v3.",
     )(func)
     return func
 
@@ -392,7 +392,7 @@ def _run_transcrypt(
     "--recipient",
     envvar=_RECIPIENT_PUBLIC_KEY_ENV_VAR + "_FILE",
     type=click.File(mode="rb"),
-    help="The recipient public key file: RSA PEM for v1/v2 or raw ML-KEM-768 bytes for v3.",
+    help="The recipient public key file: RSA PEM for v1/v2 or raw ML-KEM-1024 bytes for v3.",
 )
 @common_options
 @click.argument("input", type=click.Path(exists=True))

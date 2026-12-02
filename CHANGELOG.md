@@ -10,6 +10,8 @@ All notable changes to `spindle-token` will be documented in this file.
   `opprl_token_13v3`). v3 replaces RSA-OAEP transcryption with ML-KEM
   (FIPS 203) key encapsulation plus AES-256-GCM, so ephemeral tokens in transit
   resist "harvest now, decrypt later" attacks by future quantum computers.
+  v3 uses ML-KEM-1024 and HKDF-SHA384, aligning with the NSA's CNSA 2.0
+  parameter choices.
   v3 tokens use raw ML-KEM keys and cannot be mixed with v0-v2 tokens in one
   operation. v0, v1 and v2 are unchanged.
 - Added `generate_keys(algorithm="ml-kem" | "rsa")`, which defaults to ML-KEM,

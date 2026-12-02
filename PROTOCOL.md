@@ -64,7 +64,7 @@ communication without pre-sharing a secret key.
 **Key Encapsulation Mechanism (KEM):** A public-key mechanism in which a
 sender uses a recipient’s public key to produce a ciphertext and shared
 secret, and the recipient uses its private key to recover the same
-secret. OPPRL v3 uses ML-KEM-768 for this purpose; it does not directly
+secret. OPPRL v3 uses ML-KEM-1024 for this purpose; it does not directly
 encrypt the token hash with the public key.
 
 **Attribute:** A single field of a record denoting one piece of
@@ -80,7 +80,7 @@ attribute. For example, a first initial attribute can be derived from
 a first name attribute. 
 
 **Ephemeral Token:** A token produced with non-deterministic encryption
-(RSA-OAEP for v1/v2, or ML-KEM-768 encapsulation with AES-GCM for v3)
+(RSA-OAEP for v1/v2, or ML-KEM-1024 encapsulation with AES-GCM for v3)
 that is used when data is in transit from a sender to recipient.
 Ephemeral tokens cannot be used for record linkage until they are
 transcrypted into normal tokens by the recipient.
@@ -173,13 +173,13 @@ using HKDF-SHA256 with no salt and `info` set to the UTF-8 encoding of
 A 32 byte key is derived from the user’s private RSA key using the
 SHAKE256 algorithm \[FIPS 202\].
 
-## 3.3 Version 3: ML-KEM-768 Key Pair
+## 3.3 Version 3: ML-KEM-1024 Key Pair
 
-An OPPRL v3 user/organization key pair consists of an ML-KEM-768 private
+An OPPRL v3 user/organization key pair consists of an ML-KEM-1024 private
 key and its corresponding public key, as specified by FIPS 203. The
 private key is represented by the 64-byte KeyGen seed: the 32-byte `d`
 value followed by the 32-byte `z` value used by ML-KEM.KeyGen_internal.
-The public key is represented as 1,184 raw bytes. These keys are raw
+The public key is represented as 1,568 raw bytes. These keys are raw
 binary values; PEM encoding and RSA key canonicalization are not used
 for v3. NIST recognizes the seed as an acceptable key-pair format
 ([NIST PQC FAQ](https://csrc.nist.gov/Projects/Post-Quantum-Cryptography/faqs)).
@@ -190,16 +190,21 @@ before it is used for transcryption. Key exchange and key management
 remain outside the scope of this protocol.
 
 An implementation may use v3 only when its cryptographic backend
-supports ML-KEM-768 key generation, encapsulation, and decapsulation. If
+supports ML-KEM-1024 key generation, encapsulation, and decapsulation. If
 the backend does not support these operations, the implementation must
 report that v3 is unsupported; it must not silently fall back to RSA.
 Implementers should check the current NIST FIPS 203 errata before
 deployment.
 
+Version 3 uses ML-KEM-1024, AES-256, and SHA-384 or stronger so that it
+aligns with the NSA Commercial National Security Algorithm Suite 2.0
+(CNSA 2.0) parameter choices for key establishment, symmetric encryption,
+and hashing.
+
 ## <a name="aes_key_v3"></a> 3.4 Version 3: Derived AES Key
 
 For v3 tokenization, a 32-byte AES key is derived from the 64-byte
-ML-KEM-768 private seed using HKDF-SHA256 \[RFC 5869\]. The salt is
+ML-KEM-1024 private seed using HKDF-SHA384 \[RFC 5869\]. The salt is
 omitted. The `info` value is the UTF-8 encoding of `opprl.v3.aes`.
 Implementations must not persist or expose the derived key.
 
@@ -275,7 +280,7 @@ key pair.
 ### `DERIVE_AES_KEY_V3`
 
 Version 3 only. Derives the 32-byte tokenization key from a 64-byte
-ML-KEM-768 private seed as described in
+ML-KEM-1024 private seed as described in
 <a href="#aes_key_v3" class="ref">Section 3.4</a>.
 
 ### `DIGITS_ONLY`
@@ -318,10 +323,10 @@ Returns the given date as a formatted string in the `yyyy-MM-dd` format.
 
 Example: `FORMAT_DATE(date) => "1997-01-01"`
 
-### `HKDF_SHA256`
+### `HKDF_SHA384`
 
-Version 3 only. `HKDF_SHA256(input_key_material, salt, info, length)`
-derives `length` bytes using HKDF with SHA-256 \[RFC 5869\]. A `salt` of
+Version 3 only. `HKDF_SHA384(input_key_material, salt, info, length)`
+derives `length` bytes using HKDF with SHA-384 \[RFC 5869\]. A `salt` of
 `None` means the salt is omitted.
 
 ### `IS_VALID_SSN`
@@ -353,17 +358,17 @@ Returns the Metaphone phonetic encoding of a string
 
 Example: `METAPHONE("Healthcare") => "HL0KR"`
 
-### `ML_KEM_768_DECAPSULATE`
+### `ML_KEM_1024_DECAPSULATE`
 
-Version 3 only. `ML_KEM_768_DECAPSULATE(private_key_seed, kem_ciphertext)`
-expands the 64-byte seed into an ML-KEM-768 decapsulation key and returns
-the 32-byte shared secret for the 1,088-byte `kem_ciphertext` \[FIPS 203\].
+Version 3 only. `ML_KEM_1024_DECAPSULATE(private_key_seed, kem_ciphertext)`
+expands the 64-byte seed into an ML-KEM-1024 decapsulation key and returns
+the 32-byte shared secret for the 1,568-byte `kem_ciphertext` \[FIPS 203\].
 
-### `ML_KEM_768_ENCAPSULATE`
+### `ML_KEM_1024_ENCAPSULATE`
 
-Version 3 only. `ML_KEM_768_ENCAPSULATE(public_key)` takes a 1,184-byte
-ML-KEM-768 encapsulation key and returns a 32-byte shared secret and a
-1,088-byte ciphertext \[FIPS 203\].
+Version 3 only. `ML_KEM_1024_ENCAPSULATE(public_key)` takes a 1,568-byte
+ML-KEM-1024 encapsulation key and returns a 32-byte shared secret and a
+1,568-byte ciphertext \[FIPS 203\].
 
 ### `NULL_IF_NOT`
 
@@ -887,7 +892,7 @@ one performed by the Custodian to prepare data to be shared, and one
 performed by the recipient to create linkable tokenized records.
 
 Sections 7.1 and 7.2 specify the RSA-based v1/v2 flow and remain
-unchanged. Sections 7.3 and 7.4 specify the ML-KEM-768-based v3 flow.
+unchanged. Sections 7.3 and 7.4 specify the ML-KEM-1024-based v3 flow.
 The protocol version must be agreed out of band and must not be inferred
 from token bytes. V3 tokens do not equality-match v1/v2 tokens, even when
 they represent the same PII. A single operation must not mix v3 tokens
@@ -953,24 +958,24 @@ other data assets tokenized with the same Recipient’s private key.
 
 ## 7.3 Version 3: Custodian Tokens to Ephemeral Tokens
 
-Before this flow, the Recipient provides its raw 1,184-byte ML-KEM-768
+Before this flow, the Recipient provides its raw 1,568-byte ML-KEM-1024
 public key to the Custodian. The Custodian must authenticate that the
 key belongs to the intended Recipient.
 
 **Inputs:**
 
 - **`token`:** A base64 encoded v3 token.
-- **`recipient_public_key`:** The Recipient’s raw ML-KEM-768 public key
+- **`recipient_public_key`:** The Recipient’s raw ML-KEM-1024 public key
   (Section 3.3).
-- **`private_key_seed`:** The Custodian’s 64-byte ML-KEM-768 private
+- **`private_key_seed`:** The Custodian’s 64-byte ML-KEM-1024 private
   seed (Section 3.3).
 
 **Process:**
 
     b = UNBASE64(token)
     h = DECRYPT_AES_GCM_SIV(b, DERIVE_AES_KEY_V3(private_key_seed))
-    (shared_secret, kem_ciphertext) = ML_KEM_768_ENCAPSULATE(recipient_public_key)
-    k = HKDF_SHA256(shared_secret, salt=None,
+    (shared_secret, kem_ciphertext) = ML_KEM_1024_ENCAPSULATE(recipient_public_key)
+    k = HKDF_SHA384(shared_secret, salt=None,
                     info=UTF8("opprl.v3.transcrypt.aesgcm"), length=32)
     nonce = RANDOM_BYTES(12)
     c = AES_GCM_ENCRYPT(k, nonce, h,
@@ -978,12 +983,12 @@ key belongs to the intended Recipient.
     e = kem_ciphertext || nonce || c
     return BASE64_NO_NEWLINE(e)
 
-`ML_KEM_768_ENCAPSULATE` returns the 32-byte shared secret followed by
-the 1,088-byte encapsulation ciphertext. `AES_GCM_ENCRYPT` uses AES-256-GCM
+`ML_KEM_1024_ENCAPSULATE` returns the 32-byte shared secret followed by
+the 1,568-byte encapsulation ciphertext. `AES_GCM_ENCRYPT` uses AES-256-GCM
 with a 12-byte nonce and a 16-byte authentication tag; its output `c`
 includes the tag. The hash `h` is the 64-byte SHA-512 value recovered
 from the input token. The resulting binary ephemeral token is exactly
-1,180 bytes: 1,088 bytes of KEM ciphertext, 12 bytes of nonce, and 80
+1,660 bytes: 1,568 bytes of KEM ciphertext, 12 bytes of nonce, and 80
 bytes of AES-GCM ciphertext and tag.
 The nonce must be generated by a cryptographically secure random number
 generator and must not be reused with the same AES-GCM key.
@@ -997,18 +1002,18 @@ private seed.
 
 - **`ephemeral_token`:** A base64 encoded v3 ephemeral token produced by
   Section 7.3.
-- **`private_key_seed`:** The Recipient’s 64-byte ML-KEM-768 private
+- **`private_key_seed`:** The Recipient’s 64-byte ML-KEM-1024 private
   seed (Section 3.3).
 
 **Process:**
 
     b = UNBASE64(ephemeral_token)
-    require LENGTH(b) == 1180
-    kem_ciphertext = b[0:1088]
-    nonce = b[1088:1100]
-    c = b[1100:1180]
-    shared_secret = ML_KEM_768_DECAPSULATE(private_key_seed, kem_ciphertext)
-    k = HKDF_SHA256(shared_secret, salt=None,
+    require LENGTH(b) == 1660
+    kem_ciphertext = b[0:1568]
+    nonce = b[1568:1580]
+    c = b[1580:1660]
+    shared_secret = ML_KEM_1024_DECAPSULATE(private_key_seed, kem_ciphertext)
+    k = HKDF_SHA384(shared_secret, salt=None,
                     info=UTF8("opprl.v3.transcrypt.aesgcm"), length=32)
     h = AES_GCM_DECRYPT(k, nonce, c,
                         associated_data=UTF8("opprl.v3.transcrypt"))
@@ -1032,7 +1037,7 @@ based on the specific scenarios they are targeting.
 
 The security of OPPRL relies on the secrecy of the private key material
 and derived AES key. For v1/v2 this is the RSA private key; for v3 it is
-the ML-KEM-768 private seed. In v3, the seed is used both for KEM
+the ML-KEM-1024 private seed. In v3, the seed is used both for KEM
 decapsulation and as input to token-key derivation, so its compromise
 exposes both operations. It is common for multiple individual users
 (both personnel and systems) within the same user organization to
@@ -1057,7 +1062,7 @@ User’s can perform a one-time Transcryption workflow as described in
 sending Custodian and the Recipient.
 
 After rotating encryption keys, users must share their new public key
-(RSA for v1/v2 or ML-KEM-768 for v3) with the custodians that send them
+(RSA for v1/v2 or ML-KEM-1024 for v3) with the custodians that send them
 data.
 
 When data recipients use a key rotation policy, it is recommended that 

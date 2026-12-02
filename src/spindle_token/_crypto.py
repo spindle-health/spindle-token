@@ -17,12 +17,12 @@ from cryptography.hazmat.primitives.serialization import (
 # records. https://en.wikipedia.org/wiki/Chosen-plaintext_attack
 #
 # When transferring data between parties, v1/v2 use RSA-OAEP, while v3
-# uses ML-KEM-768 with AES-GCM so intercepted datasets cannot exploit this vulnerability.
+# uses ML-KEM-1024 with AES-GCM so intercepted datasets cannot exploit this vulnerability.
 
 DEFAULT_NONCE = bytes([0] * 12)
-_ML_KEM_768_CIPHERTEXT_SIZE = 1088
+_ML_KEM_1024_CIPHERTEXT_SIZE = 1568
 _V3_TRANSCRYPT_NONCE_SIZE = 12
-_V3_TRANSCRYPT_ENVELOPE_SIZE = 1180
+_V3_TRANSCRYPT_ENVELOPE_SIZE = 1660
 _V3_TRANSCRYPT_INFO = b"opprl.v3.transcrypt.aesgcm"
 _V3_TRANSCRYPT_AAD = b"opprl.v3.transcrypt"
 
@@ -149,7 +149,7 @@ class _KemEncrypter:
 
     def _get_key(self):
         if self._key is None:
-            self._key = mlkem.MLKEM768PublicKey.from_public_bytes(self._public_key)
+            self._key = mlkem.MLKEM1024PublicKey.from_public_bytes(self._public_key)
         return self._key
 
     def __call__(self, message: bytearray | None) -> bytes | None:
@@ -185,7 +185,7 @@ class _KemDecrypter:
 
     def _get_key(self):
         if self._key is None:
-            self._key = mlkem.MLKEM768PrivateKey.from_seed_bytes(self._private_key_seed)
+            self._key = mlkem.MLKEM1024PrivateKey.from_seed_bytes(self._private_key_seed)
         return self._key
 
     def __call__(self, message: bytearray | None) -> bytes | None:
@@ -201,9 +201,9 @@ class _KemDecrypter:
                 f"{_V3_TRANSCRYPT_ENVELOPE_SIZE} bytes, got {len(envelope)}"
             )
 
-        kem_ciphertext = envelope[:_ML_KEM_768_CIPHERTEXT_SIZE]
-        nonce_end = _ML_KEM_768_CIPHERTEXT_SIZE + _V3_TRANSCRYPT_NONCE_SIZE
-        nonce = envelope[_ML_KEM_768_CIPHERTEXT_SIZE:nonce_end]
+        kem_ciphertext = envelope[:_ML_KEM_1024_CIPHERTEXT_SIZE]
+        nonce_end = _ML_KEM_1024_CIPHERTEXT_SIZE + _V3_TRANSCRYPT_NONCE_SIZE
+        nonce = envelope[_ML_KEM_1024_CIPHERTEXT_SIZE:nonce_end]
         ciphertext = envelope[nonce_end:]
 
         shared_secret = self._get_key().decapsulate(kem_ciphertext)
@@ -219,7 +219,7 @@ class _KemDecrypter:
 
 def _derive_v3_transcrypt_key(shared_secret: bytes) -> bytes:
     hkdf = HKDF(
-        algorithm=hashes.SHA256(),
+        algorithm=hashes.SHA384(),
         length=32,
         salt=None,
         info=_V3_TRANSCRYPT_INFO,
@@ -267,13 +267,13 @@ def derive_aes_key(rsa_key: bytes) -> bytes:
 
 
 def derive_aes_key_v3(private_key_seed: bytes) -> bytes:
-    """Derives the v3 tokenization AES key from an ML-KEM-768 private seed."""
+    """Derives the v3 tokenization AES key from an ML-KEM-1024 private seed."""
     if len(private_key_seed) != 64:
         raise ValueError(
-            f"Invalid ML-KEM-768 private seed length: expected 64 bytes, got {len(private_key_seed)}"
+            f"Invalid ML-KEM-1024 private seed length: expected 64 bytes, got {len(private_key_seed)}"
         )
 
-    hkdf = HKDF(algorithm=hashes.SHA256(), length=32, salt=None, info=b"opprl.v3.aes")
+    hkdf = HKDF(algorithm=hashes.SHA384(), length=32, salt=None, info=b"opprl.v3.aes")
     return hkdf.derive(private_key_seed)
 
 
@@ -290,7 +290,7 @@ def private_key_from_env(raw_base64: bool = False) -> bytes:
     if _PRIVATE_KEY_ENV_VAR not in os.environ:
         if raw_base64:
             raise ValueError(
-                "No ML-KEM-768 private seed found. Set "
+                "No ML-KEM-1024 private seed found. Set "
                 f"{_PRIVATE_KEY_ENV_VAR} to its base64-encoded value."
             )
         raise ValueError(
@@ -302,7 +302,7 @@ def private_key_from_env(raw_base64: bool = False) -> bytes:
             return _b64decode_key(value)
         except (binascii.Error, ValueError) as exc:
             raise ValueError(
-                f"{_PRIVATE_KEY_ENV_VAR} must contain a base64-encoded ML-KEM-768 seed."
+                f"{_PRIVATE_KEY_ENV_VAR} must contain a base64-encoded ML-KEM-1024 seed."
             ) from exc
     return value.encode()
 
@@ -311,7 +311,7 @@ def public_key_from_env(raw_base64: bool = False) -> bytes:
     if _RECIPIENT_PUBLIC_KEY_ENV_VAR not in os.environ:
         if raw_base64:
             raise ValueError(
-                "No recipient ML-KEM-768 public key found. Set "
+                "No recipient ML-KEM-1024 public key found. Set "
                 f"{_RECIPIENT_PUBLIC_KEY_ENV_VAR} to its base64-encoded value."
             )
         raise ValueError(
@@ -323,6 +323,6 @@ def public_key_from_env(raw_base64: bool = False) -> bytes:
             return _b64decode_key(value)
         except (binascii.Error, ValueError) as exc:
             raise ValueError(
-                f"{_RECIPIENT_PUBLIC_KEY_ENV_VAR} must contain a base64-encoded ML-KEM-768 public key."
+                f"{_RECIPIENT_PUBLIC_KEY_ENV_VAR} must contain a base64-encoded ML-KEM-1024 public key."
             ) from exc
     return value.encode()

@@ -27,7 +27,7 @@ def _uses_mlkem_keys(tokens: Iterable[Token]) -> bool:
         return False
     if protocol_ids != {"opprl.v3"}:
         raise ValueError(
-            "OPPRL v3 ML-KEM-768 tokens cannot mix with other protocol versions "
+            "OPPRL v3 ML-KEM-1024 tokens cannot mix with other protocol versions "
             "in one operation; process them separately."
         )
     return True
@@ -56,7 +56,7 @@ def tokenize(
             should be added to the dataframe.
         private_key:
             The private key bytes required by the selected protocol version. For v1/v2 this is an RSA PEM key;
-            for v3 this is a raw 64-byte ML-KEM-768 seed. When omitted, v3 reads a base64-encoded seed from
+            for v3 this is a raw 64-byte ML-KEM-1024 seed. When omitted, v3 reads a base64-encoded seed from
             SPINDLE_TOKEN_PRIVATE_KEY while v1/v2 read RSA PEM from the same variable.
 
     Returns:
@@ -152,10 +152,10 @@ def transcrypt_out(
             will be transcrypted into ephemeral tokens.
         recipient_public_key:
             The recipient public key bytes for the selected protocol version: RSA PEM for v1/v2 or raw
-            1,184-byte ML-KEM-768 data for v3. The v3 environment value is base64-encoded.
+            1,568-byte ML-KEM-1024 data for v3. The v3 environment value is base64-encoded.
         private_key:
             The private key bytes for the selected protocol version: RSA PEM for v1/v2 or the raw 64-byte
-            ML-KEM-768 seed for v3. If omitted, the environment value is interpreted according to the version.
+            ML-KEM-1024 seed for v3. If omitted, the environment value is interpreted according to the version.
     Returns:
         The `DataFrame` with the tokens replaced by ephemeral tokens for sending to the recipient.
     """
@@ -200,7 +200,7 @@ def transcrypt_in(
             will be transcrypted from ephemeral tokens into normal tokens.
         private_key:
             The private key bytes for the selected protocol version, corresponding to the public key given
-            to the sender: RSA PEM for v1/v2 or the raw 64-byte ML-KEM-768 seed for v3. If omitted, the
+            to the sender: RSA PEM for v1/v2 or the raw 64-byte ML-KEM-1024 seed for v3. If omitted, the
             v3 environment value is base64-decoded.
 
     Returns:

@@ -141,16 +141,16 @@ def generate_pem_keys(key_size: int = 2048) -> tuple[bytes, bytes]:
 
 
 def generate_mlkem_keys() -> tuple[bytes, bytes]:
-    """Generate an ML-KEM-768 private seed and corresponding raw public key.
+    """Generate an ML-KEM-1024 private seed and corresponding raw public key.
 
     Returns:
-        A tuple containing the 64-byte private seed and 1,184-byte public key.
+        A tuple containing the 64-byte private seed and 1,568-byte public key.
 
     Raises:
         cryptography.exceptions.UnsupportedAlgorithm: If the cryptographic backend
             does not support ML-KEM.
     """
-    private_key = mlkem.MLKEM768PrivateKey.generate()
+    private_key = mlkem.MLKEM1024PrivateKey.generate()
     private_seed = private_key.private_bytes_raw()
     public_key = private_key.public_key().public_bytes(
         encoding=Encoding.Raw,

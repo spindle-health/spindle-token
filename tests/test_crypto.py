@@ -180,14 +180,14 @@ def test_asymmetric_decrypter_is_picklable() -> None:
 def test_v3_aes_key_uses_the_v3_hkdf_domain() -> None:
     seed = bytes(range(64))
     expected = HKDF(
-        algorithm=hashes.SHA256(), length=32, salt=None, info=b"opprl.v3.aes"
+        algorithm=hashes.SHA384(), length=32, salt=None, info=b"opprl.v3.aes"
     ).derive(seed)
 
     assert _crypto.derive_aes_key_v3(seed) == expected
 
 
 def test_v3_kem_transcrypt_round_trips_and_uses_the_specified_envelope() -> None:
-    private_key = mlkem.MLKEM768PrivateKey.generate()
+    private_key = mlkem.MLKEM1024PrivateKey.generate()
     seed = private_key.private_bytes_raw()
     public_key = private_key.public_key().public_bytes(
         encoding=Encoding.Raw,
@@ -199,37 +199,37 @@ def test_v3_kem_transcrypt_round_trips_and_uses_the_specified_envelope() -> None
 
     ciphertext = encrypt(bytearray(message))
 
-    assert len(ciphertext) == 1180
+    assert len(ciphertext) == 1660
     assert decrypt(bytearray(ciphertext)) == message
     assert encrypt(bytearray(message)) != ciphertext
 
 
 def test_v3_kem_decrypter_rejects_invalid_envelope_length() -> None:
-    private_key = mlkem.MLKEM768PrivateKey.generate()
+    private_key = mlkem.MLKEM1024PrivateKey.generate()
     decrypt = _crypto.make_kem_decrypter(private_key.private_bytes_raw())
 
     try:
         decrypt(bytearray(b"too short"))
     except ValueError as exc:
-        assert "1180" in str(exc)
+        assert "1660" in str(exc)
     else:
         raise AssertionError("expected invalid v3 envelope to be rejected")
 
 
 def test_v3_kem_decrypter_rejects_an_empty_non_null_envelope() -> None:
-    private_key = mlkem.MLKEM768PrivateKey.generate()
+    private_key = mlkem.MLKEM1024PrivateKey.generate()
     decrypt = _crypto.make_kem_decrypter(private_key.private_bytes_raw())
 
     try:
         decrypt(bytearray())
     except ValueError as exc:
-        assert "1180" in str(exc)
+        assert "1660" in str(exc)
     else:
         raise AssertionError("expected empty non-null envelope to be rejected")
 
 
 def test_v3_kem_encrypter_rejects_non_sha512_payloads() -> None:
-    private_key = mlkem.MLKEM768PrivateKey.generate()
+    private_key = mlkem.MLKEM1024PrivateKey.generate()
     public_key = private_key.public_key().public_bytes(
         encoding=Encoding.Raw,
         format=PublicFormat.Raw,
@@ -245,7 +245,7 @@ def test_v3_kem_encrypter_rejects_non_sha512_payloads() -> None:
 
 
 def test_v3_kem_decrypter_rejects_modified_aes_gcm_tag() -> None:
-    private_key = mlkem.MLKEM768PrivateKey.generate()
+    private_key = mlkem.MLKEM1024PrivateKey.generate()
     public_key = private_key.public_key().public_bytes(
         encoding=Encoding.Raw,
         format=PublicFormat.Raw,
@@ -260,7 +260,7 @@ def test_v3_kem_decrypter_rejects_modified_aes_gcm_tag() -> None:
 
 
 def test_v3_kem_helpers_are_picklable_for_spark_workers() -> None:
-    private_key = mlkem.MLKEM768PrivateKey.generate()
+    private_key = mlkem.MLKEM1024PrivateKey.generate()
     public_key = private_key.public_key().public_bytes(
         encoding=Encoding.Raw,
         format=PublicFormat.Raw,
@@ -296,13 +296,13 @@ def test_v3_key_derivation_rejects_seed_lengths_other_than_64_bytes() -> None:
 
 @pytest.mark.parametrize(
     "tampered_offset",
-    [0, 1088, 1100],
+    [0, 1568, 1580],
     ids=["kem-ciphertext", "nonce", "aes-gcm-ciphertext"],
 )
 def test_v3_kem_decrypter_rejects_tampering_in_every_envelope_component(
     tampered_offset: int,
 ) -> None:
-    private_key = mlkem.MLKEM768PrivateKey.generate()
+    private_key = mlkem.MLKEM1024PrivateKey.generate()
     public_key = private_key.public_key().public_bytes(
         encoding=Encoding.Raw,
         format=PublicFormat.Raw,
@@ -316,8 +316,8 @@ def test_v3_kem_decrypter_rejects_tampering_in_every_envelope_component(
 
 
 def test_v3_kem_decrypter_rejects_an_envelope_for_another_recipient() -> None:
-    recipient = mlkem.MLKEM768PrivateKey.generate()
-    other_recipient = mlkem.MLKEM768PrivateKey.generate()
+    recipient = mlkem.MLKEM1024PrivateKey.generate()
+    other_recipient = mlkem.MLKEM1024PrivateKey.generate()
     public_key = recipient.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
     envelope = _crypto.make_kem_encrypter(public_key)(bytearray(b"h" * 64))
     decrypt = _crypto.make_kem_decrypter(other_recipient.private_bytes_raw())
@@ -327,7 +327,7 @@ def test_v3_kem_decrypter_rejects_an_envelope_for_another_recipient() -> None:
 
 
 def test_v3_kem_helpers_preserve_nulls_and_reject_non_64_byte_payloads() -> None:
-    private_key = mlkem.MLKEM768PrivateKey.generate()
+    private_key = mlkem.MLKEM1024PrivateKey.generate()
     public_key = private_key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
     encrypt = _crypto.make_kem_encrypter(public_key)
     decrypt = _crypto.make_kem_decrypter(private_key.private_bytes_raw())
@@ -353,9 +353,9 @@ def test_v3_key_environment_variables_report_missing_values(monkeypatch) -> None
     monkeypatch.delenv("SPINDLE_TOKEN_PRIVATE_KEY", raising=False)
     monkeypatch.delenv("SPINDLE_TOKEN_RECIPIENT_PUBLIC_KEY", raising=False)
 
-    with pytest.raises(ValueError, match="No ML-KEM-768 private seed"):
+    with pytest.raises(ValueError, match="No ML-KEM-1024 private seed"):
         _crypto.private_key_from_env(raw_base64=True)
-    with pytest.raises(ValueError, match="No recipient ML-KEM-768 public key"):
+    with pytest.raises(ValueError, match="No recipient ML-KEM-1024 public key"):
         _crypto.public_key_from_env(raw_base64=True)
 
 

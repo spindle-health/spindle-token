@@ -45,13 +45,13 @@ For OPPRL v1/v2 there are 3 kinds of encryption keys that play different roles:
 
 Organization's often manage encryption keys using a secrets manager, such as [AWS Secrets Manger](https://aws.amazon.com/secrets-manager/), [HashiCorp Vault](https://www.hashicorp.com/en/products/vault), [Databricks Secrets Manger](https://docs.databricks.com/aws/en/security/secrets/), and [EnvKey](https://www.envkey.com/). It is recommended that spindle-token users adopt a secrets manager in order to control which principals have access to encryption keys.
 
-To help encourage users to not hard-code encryption keys in their source code, spindle-token will default to reading encryption keys from environment variables. Most secrets managers support the pattern of injecting secrets as ephemeral environment variables and the use of an `.env` file on developer workstations allow for easy local development. For v1/v2, set `SPINDLE_TOKEN_PRIVATE_KEY` to the private RSA key in PEM format. For v3, set it to the base64-encoded ML-KEM-768 private seed, as described below.
+To help encourage users to not hard-code encryption keys in their source code, spindle-token will default to reading encryption keys from environment variables. Most secrets managers support the pattern of injecting secrets as ephemeral environment variables and the use of an `.env` file on developer workstations allow for easy local development. For v1/v2, set `SPINDLE_TOKEN_PRIVATE_KEY` to the private RSA key in PEM format. For v3, set it to the base64-encoded ML-KEM-1024 private seed, as described below.
 
 In some cases, it may be appropriate to explicitly pass the private keys as arguments to the relevant spindle-token functions. For example, if your organization's secret manager encourages programmatic access at runtime or if you are overriding the encryption key during testing. Spindle-token functions support the explicit passing of encryption keys as `bytes` but it is highly recommended that users do not hardcode encryption keys into source code or put PEM files with production encryption keys into version control.
 
 This guide assumes that your private key is set via the `SPINDLE_TOKEN_PRIVATE_KEY` environment variable. For information about passing the private key as an explicit argument, see the spindle-token [API](../api.md) documentation.
 
-Public keys don't need to be managed as secrets. For v1/v2, specify the recipient RSA public key in PEM format with `SPINDLE_TOKEN_RECIPIENT_PUBLIC_KEY`; for v3, set it to the base64-encoded raw ML-KEM-768 public key. Either key can also be passed to spindle-token functions as bytes.
+Public keys don't need to be managed as secrets. For v1/v2, specify the recipient RSA public key in PEM format with `SPINDLE_TOKEN_RECIPIENT_PUBLIC_KEY`; for v3, set it to the base64-encoded raw ML-KEM-1024 public key. Either key can also be passed to spindle-token functions as bytes.
 
 ### Generating New Keys
 
@@ -63,7 +63,7 @@ from spindle_token import generate_keys
 private_seed, public_key = generate_keys()  # Same as generate_keys("ml-kem")
 ```
 
-ML-KEM keys are raw bytes, not PEM: the private key is a 64-byte seed and the public key is 1,184 bytes. Pass these byte values directly to the tokenization and transcryption functions. If you use the environment variables instead, set `SPINDLE_TOKEN_PRIVATE_KEY` to the base64-encoded seed and `SPINDLE_TOKEN_RECIPIENT_PUBLIC_KEY` to the base64-encoded public key. Line-wrapped base64, such as the default output of the `base64` command, is accepted. You can also write a key pair to files from the command line with `spindle-token keygen private.key public.key`.
+ML-KEM keys are raw bytes, not PEM: the private key is a 64-byte seed and the public key is 1,568 bytes. Pass these byte values directly to the tokenization and transcryption functions. If you use the environment variables instead, set `SPINDLE_TOKEN_PRIVATE_KEY` to the base64-encoded seed and `SPINDLE_TOKEN_RECIPIENT_PUBLIC_KEY` to the base64-encoded public key. Line-wrapped base64, such as the default output of the `base64` command, is accepted. You can also write a key pair to files from the command line with `spindle-token keygen private.key public.key`.
 
 Process v3 tokens separately from tokens of other protocol versions. Their key formats differ and their tokens do not match.
 

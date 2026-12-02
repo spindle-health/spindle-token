@@ -34,9 +34,9 @@ __all__ = ["OpprlV3"]
 
 class _ProtocolV3(TokenProtocol):
     def __init__(self, private_key_seed: bytes, recipient_public_key: bytes | None):
-        mlkem.MLKEM768PrivateKey.from_seed_bytes(private_key_seed)
+        mlkem.MLKEM1024PrivateKey.from_seed_bytes(private_key_seed)
         if recipient_public_key is not None:
-            mlkem.MLKEM768PublicKey.from_public_bytes(recipient_public_key)
+            mlkem.MLKEM1024PublicKey.from_public_bytes(recipient_public_key)
 
         aes_key = derive_aes_key_v3(private_key_seed)
 
@@ -55,7 +55,7 @@ class _ProtocolV3(TokenProtocol):
 
     def transcrypt_out(self, token: Column) -> Column:
         if not self.encrypt_kem:
-            raise ValueError("No recipient ML-KEM-768 public key provided")
+            raise ValueError("No recipient ML-KEM-1024 public key provided")
         return v0._transcrypt_out_impl(token, self.decrypt_aes, self.encrypt_kem)
 
     def transcrypt_in(self, ephemeral_token: Column) -> Column:
@@ -82,7 +82,7 @@ def _token(token_id: str, protocol: TokenProtocolFactory) -> Token:
 
 
 class OpprlV3:
-    """Token and attribute definitions for OPPRL v3 using ML-KEM-768."""
+    """Token and attribute definitions for OPPRL v3 using ML-KEM-1024."""
 
     first_name: ClassVar[NameAttribute] = NameAttribute("opprl.v3.first")
     last_name: ClassVar[NameAttribute] = NameAttribute("opprl.v3.last")
