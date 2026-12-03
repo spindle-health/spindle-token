@@ -384,6 +384,21 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Generating New Keys">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rsa-keys-for-opprl-v1v2" class="md-nav__link">
+    <span class="md-ellipsis">
+      RSA keys for OPPRL v1/v2
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
       </ul>
@@ -510,6 +525,29 @@
   
   <span class="md-ellipsis">
     Spindle Token on Databricks
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migrating-to-v3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Migrating from OPPRL v2 to v3
     
   </span>
   
@@ -1112,6 +1150,21 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Generating New Keys">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rsa-keys-for-opprl-v1v2" class="md-nav__link">
+    <span class="md-ellipsis">
+      RSA keys for OPPRL v1/v2
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
       </ul>
@@ -1209,7 +1262,7 @@
 <p>The latest stable release of spindle-token can be installed from <a href="https://pypi.org/project/spindle-token/">PyPI</a> into your active Python environment using <code>pip</code>.</p>
 <div class="highlight"><pre><span></span><code>pip install &quot;spindle-token[spark]&quot;
 </code></pre></div>
-<p>If you only need the pure-Python helpers such as version inspection or PEM key
+<p>If you only need the pure-Python helpers such as version inspection or key
 generation, you can install the base package with <code>pip install spindle-token</code>.
 Spark-backed tokenization and transcrypt APIs require the <code>spark</code> extra.</p>
 <p>If your dependency scanner reports warnings about <code>oci</code> or <code>pyOpenSSL</code>, those are not
@@ -1223,22 +1276,29 @@ on it.</p>
 <p>You can also build spindle-token from source using <a href="https://python-poetry.org/">Poetry</a>. The source code is hosted <a href="https://github.com/spindle-health/spindle-token">on Github</a>. Checkout the commit you wish to build and run  <code>poetry build</code> in the project's root.</p>
 <h2 id="encryption-keys">Encryption Keys</h2>
 <p>Tokenization is a specific use case of cryptography and relies on encryption keys. Spindle-token users are expected to provision and manage their own encryption keys.</p>
-<p>There are 3 kinds of encryption keys that play different roles:</p>
+<p>There are 3 kinds of encryption keys that play different roles. OPPRL v3 uses post-quantum ML-KEM-1024 key pairs; OPPRL v1/v2 use RSA key pairs.</p>
 <ol>
-<li>Your private RSA key - Used to transcrypt incoming data and derive a symmetric encryption key used to tokenize PII. <strong>This key must never be shared or accessed by untrusted parties.</strong></li>
-<li>Your public RSA key - The public key counterpart to your private key. This key will be shared with trusted parties that will be sending you tokenized data.</li>
+<li>Your private key - Used to transcrypt incoming data and derive a symmetric encryption key used to tokenize PII. <strong>This key must never be shared or accessed by untrusted parties.</strong></li>
+<li>Your public key - The public key counterpart to your private key. This key will be shared with trusted parties that will be sending you tokenized data.</li>
 <li>Trusted partner public keys - A collection of public keys from the various trusted parties that you will be sending tokenized to.</li>
 </ol>
 <h3 id="configuring-encryption-keys">Configuring Encryption Keys</h3>
 <p>Organization's often manage encryption keys using a secrets manager, such as <a href="https://aws.amazon.com/secrets-manager/">AWS Secrets Manger</a>, <a href="https://www.hashicorp.com/en/products/vault">HashiCorp Vault</a>, <a href="https://docs.databricks.com/aws/en/security/secrets/">Databricks Secrets Manger</a>, and <a href="https://www.envkey.com/">EnvKey</a>. It is recommended that spindle-token users adopt a secrets manager in order to control which principals have access to encryption keys.</p>
-<p>To help encourage users to not hard-code encryption keys in their source code, spindle-token will default to reading encryption keys from environment variables. Most secrets managers support the pattern of injecting secrets as ephemeral environment variables and the use of an <code>.env</code> file on developer workstations allow for easy local development. You can set the <code>SPINDLE_TOKEN_PRIVATE_KEY</code> environment variable with a private RSA keys in the PEM format.</p>
+<p>To help encourage users to not hard-code encryption keys in their source code, spindle-token will default to reading encryption keys from environment variables. Most secrets managers support the pattern of injecting secrets as ephemeral environment variables and the use of an <code>.env</code> file on developer workstations allow for easy local development. For v1/v2, set <code>SPINDLE_TOKEN_PRIVATE_KEY</code> to the private RSA key in PEM format. For v3, set it to the base64-encoded ML-KEM-1024 private seed, as described below.</p>
 <p>In some cases, it may be appropriate to explicitly pass the private keys as arguments to the relevant spindle-token functions. For example, if your organization's secret manager encourages programmatic access at runtime or if you are overriding the encryption key during testing. Spindle-token functions support the explicit passing of encryption keys as <code>bytes</code> but it is highly recommended that users do not hardcode encryption keys into source code or put PEM files with production encryption keys into version control.</p>
 <p>This guide assumes that your private key is set via the <code>SPINDLE_TOKEN_PRIVATE_KEY</code> environment variable. For information about passing the private key as an explicit argument, see the spindle-token <a href="../../api/">API</a> documentation.</p>
-<p>Public keys don't need to be managed as secrets. It is possible to specify the public key (in PEM format) for your intended data recipient with the <code>SPINDLE_TOKEN_RECIPIENT_PUBLIC_KEY</code> environment variable or pass the public key to spindle-token functions as an explicit argument. Users can pick whichever method is more convenient.</p>
+<p>Public keys don't need to be managed as secrets. For v1/v2, specify the recipient RSA public key in PEM format with <code>SPINDLE_TOKEN_RECIPIENT_PUBLIC_KEY</code>; for v3, set it to the base64-encoded raw ML-KEM-1024 public key. Either key can also be passed to spindle-token functions as bytes.</p>
 <h3 id="generating-new-keys">Generating New Keys</h3>
-<p>Spindle-token expects encryption keys to be represented with the <a href="https://en.wikipedia.org/wiki/Privacy-Enhanced_Mail">PEM</a> encoding. Private keys should use the <a href="https://en.wikipedia.org/wiki/PKCS_8">PKCS #8</a> format and public keys should be formatted as <a href="https://www.rfc-editor.org/rfc/rfc5280#section-4.1">SubjectPublicKeyInfo</a>. It is recommended to use a key size of 2048 bits.</p>
-<p>You can generate these keys using tools like <a href="https://www.openssl.org/"><code>openssl</code></a> or by calling the <code>generate_pem_keys</code> function provided by spindle-token. This function will return a <code>tuple</code> containing 2 instances of <code>bytes</code>. The first is the PEM data for your private key that you must keep secret. The second is the PEM data for your public key that can may share with the parties you intend to receive data from.</p>
-<p>You can decode these keys into strings of text (using UTF-8) or write them into a <code>.pem</code> file for later use.</p>
+<p>New deployments should use OPPRL v3, which uses the post-quantum ML-KEM key encapsulation mechanism instead of RSA. <code>generate_keys()</code> defaults to ML-KEM and returns a <code>tuple</code> of 2 <code>bytes</code> values: the private key, which you must keep secret, and the public key, which you share with the parties you will receive data from.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token</span><span class="w"> </span><span class="kn">import</span> <span class="n">generate_keys</span>
+
+<span class="n">private_seed</span><span class="p">,</span> <span class="n">public_key</span> <span class="o">=</span> <span class="n">generate_keys</span><span class="p">()</span>  <span class="c1"># Same as generate_keys(&quot;ml-kem&quot;)</span>
+</code></pre></div>
+<p>ML-KEM keys are raw bytes, not PEM: the private key is a 64-byte seed and the public key is 1,568 bytes. Pass these byte values directly to the tokenization and transcryption functions. If you use the environment variables instead, set <code>SPINDLE_TOKEN_PRIVATE_KEY</code> to the base64-encoded seed and <code>SPINDLE_TOKEN_RECIPIENT_PUBLIC_KEY</code> to the base64-encoded public key. Line-wrapped base64, such as the default output of the <code>base64</code> command, is accepted. You can also write a key pair to files from the command line with <code>spindle-token keygen private.key public.key</code>.</p>
+<p>Process v3 tokens separately from tokens of other protocol versions. Their key formats differ and their tokens do not match.</p>
+<h4 id="rsa-keys-for-opprl-v1v2">RSA keys for OPPRL v1/v2</h4>
+<p>OPPRL v1 and v2 use RSA keys in the <a href="https://en.wikipedia.org/wiki/Privacy-Enhanced_Mail">PEM</a> encoding. Private keys should use the <a href="https://en.wikipedia.org/wiki/PKCS_8">PKCS #8</a> format and public keys should be formatted as <a href="https://www.rfc-editor.org/rfc/rfc5280#section-4.1">SubjectPublicKeyInfo</a>. It is recommended to use a key size of 2048 bits.</p>
+<p>You can generate these keys using tools like <a href="https://www.openssl.org/"><code>openssl</code></a>, or with <code>generate_keys("rsa")</code> or <code>generate_pem_keys()</code> from spindle-token. You can decode these keys into strings of text (using UTF-8) or write them into a <code>.pem</code> file for later use.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token</span><span class="w"> </span><span class="kn">import</span> <span class="n">generate_pem_keys</span>
 
 <span class="n">private</span><span class="p">,</span> <span class="n">public</span> <span class="o">=</span> <span class="n">generate_pem_keys</span><span class="p">()</span>  <span class="c1"># Or provide key_size=</span>
@@ -1254,7 +1314,7 @@ on it.</p>
 <span class="c1"># -----END PUBLIC KEY-----</span>
 </code></pre></div>
 <h2 id="tokenization">Tokenization</h2>
-<p>Tokenization refers to the process of replacing PII with encrypted tokens using a one-way cryptographic function. Spindle-token implements the OPPRL tokenization protocol, which performs a standard set of PII normalizations and transformations such that records pertaining to the same subject are more likely to receive the same token despite minor differences in PII representation across records. According to the OPPRL protocol, the normalized PII is then hashed using SHA512 and encrypted with a symmetric encryption based on a secret key derived from your private RSA key. In the event that the private encryption key of one party is compromised, there risk to all other parties is mitigated by the fact that everyone's tokens are encrypted with a different key.</p>
+<p>Tokenization refers to the process of replacing PII with encrypted tokens using a one-way cryptographic function. Spindle-token implements the OPPRL tokenization protocol, which performs a standard set of PII normalizations and transformations such that records pertaining to the same subject are more likely to receive the same token despite minor differences in PII representation across records. According to the OPPRL protocol, the normalized PII is then hashed using SHA512 and encrypted with a symmetric encryption based on a secret key derived from your private key. In the event that the private encryption key of one party is compromised, there risk to all other parties is mitigated by the fact that everyone's tokens are encrypted with a different key.</p>
 <p>To demonstrate the tokenization process, we will use a dataset of 5 records shown below. Each record is assigned a <code>label</code> that corresponds to the true identity of the subject.</p>
 <div class="highlight"><pre><span></span><code><span class="n">pii</span> <span class="o">=</span> <span class="n">spark</span><span class="o">.</span><span class="n">createDataFrame</span><span class="p">(</span>
     <span class="p">[</span>
@@ -1279,20 +1339,20 @@ on it.</p>
 </code></pre></div>
 <p>To perform tokenization, call the <code>tokenize</code> function and pass it the PII <code>DataFrame</code>, a column mapping, a collection of specifications for token you want to generate, and the private key.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token</span><span class="w"> </span><span class="kn">import</span> <span class="n">tokenize</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token.opprl</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpprlV2</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token.opprl</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpprlV3</span>
 
 <span class="n">tokens</span> <span class="o">=</span> <span class="n">tokenize</span><span class="p">(</span>
     <span class="n">pii</span><span class="p">,</span>
     <span class="n">col_mapping</span><span class="o">=</span><span class="p">{</span>
-        <span class="n">OpprlV2</span><span class="o">.</span><span class="n">first_name</span><span class="p">:</span> <span class="s2">&quot;first_name&quot;</span><span class="p">,</span>
-        <span class="n">OpprlV2</span><span class="o">.</span><span class="n">last_name</span><span class="p">:</span> <span class="s2">&quot;last_name&quot;</span><span class="p">,</span>
-        <span class="n">OpprlV2</span><span class="o">.</span><span class="n">gender</span><span class="p">:</span> <span class="s2">&quot;gender&quot;</span><span class="p">,</span>
-        <span class="n">OpprlV2</span><span class="o">.</span><span class="n">birth_date</span><span class="p">:</span> <span class="s2">&quot;birth_date&quot;</span><span class="p">,</span>
+        <span class="n">OpprlV3</span><span class="o">.</span><span class="n">first_name</span><span class="p">:</span> <span class="s2">&quot;first_name&quot;</span><span class="p">,</span>
+        <span class="n">OpprlV3</span><span class="o">.</span><span class="n">last_name</span><span class="p">:</span> <span class="s2">&quot;last_name&quot;</span><span class="p">,</span>
+        <span class="n">OpprlV3</span><span class="o">.</span><span class="n">gender</span><span class="p">:</span> <span class="s2">&quot;gender&quot;</span><span class="p">,</span>
+        <span class="n">OpprlV3</span><span class="o">.</span><span class="n">birth_date</span><span class="p">:</span> <span class="s2">&quot;birth_date&quot;</span><span class="p">,</span>
     <span class="p">},</span>
-    <span class="n">tokens</span><span class="o">=</span><span class="p">[</span><span class="n">OpprlV2</span><span class="o">.</span><span class="n">token1</span><span class="p">,</span> <span class="n">OpprlV2</span><span class="o">.</span><span class="n">token2</span><span class="p">,</span> <span class="n">OpprlV2</span><span class="o">.</span><span class="n">token3</span><span class="p">],</span>
+    <span class="n">tokens</span><span class="o">=</span><span class="p">[</span><span class="n">OpprlV3</span><span class="o">.</span><span class="n">token1</span><span class="p">,</span> <span class="n">OpprlV3</span><span class="o">.</span><span class="n">token2</span><span class="p">,</span> <span class="n">OpprlV3</span><span class="o">.</span><span class="n">token3</span><span class="p">],</span>
 <span class="p">)</span><span class="o">.</span><span class="n">drop</span><span class="p">(</span><span class="s2">&quot;first_name&quot;</span><span class="p">,</span> <span class="s2">&quot;last_name&quot;</span><span class="p">,</span> <span class="s2">&quot;gender&quot;</span><span class="p">,</span> <span class="s2">&quot;birth_date&quot;</span><span class="p">)</span>
 <span class="c1"># +-----+--------------------+--------------------+--------------------+</span>
-<span class="c1"># |label|     opprl_token_1v2|     opprl_token_2v2|     opprl_token_3v2|</span>
+<span class="c1"># |label|     opprl_token_1v3|     opprl_token_2v3|     opprl_token_3v3|</span>
 <span class="c1"># +-----+--------------------+--------------------+--------------------+</span>
 <span class="c1"># |    1|...|...|...|</span>
 <span class="c1"># |    1|...|...|...|</span>
@@ -1303,8 +1363,8 @@ on it.</p>
 </code></pre></div>
 <p>For OPPRL tokens, the column names used for token columns are the OPPRL token names. See the OPPRL protocol for more information on understanding the token name format.</p>
 <p>Notice that both records with <code>label = 1</code> received the same pair of tokens despite slight representation differences in the original PII.</p>
-<p>The <code>col_mapping</code> argument is a dictionary that maps standard OPPRL attributes -- logical types of PII fields -- to the corresponding column names from the <code>pii</code> DataFrame. This tells spindle-health how to normalize and enhance the values found in each column. For example, the <code>OpprlV2.first_name</code> object will apply name cleaning rules of version 2 of the OPPRL protocol to the values found in the <code>first_name</code> column. Spindle-token will also use this mapping to determine how to derive other PII attributes (such as first initial, soundex, and metaphone encodings) used to construct some tokens.</p>
-<p>The <code>tokens</code> argument is collection of OPPRL token specifications. Each token specification denotes a PII fields to jointly hash and encrypt to create a token. The v2 protocol shown in this guide supports three token specifications, described below:</p>
+<p>The <code>col_mapping</code> argument is a dictionary that maps standard OPPRL attributes -- logical types of PII fields -- to the corresponding column names from the <code>pii</code> DataFrame. This tells spindle-health how to normalize and enhance the values found in each column. For example, the <code>OpprlV3.first_name</code> object will apply the name cleaning rules of version 3 of the OPPRL protocol to the values found in the <code>first_name</code> column. Spindle-token will also use this mapping to determine how to derive other PII attributes (such as first initial, soundex, and metaphone encodings) used to construct some tokens.</p>
+<p>The <code>tokens</code> argument is collection of OPPRL token specifications. Each token specification denotes a PII fields to jointly hash and encrypt to create a token. This guide uses three of the 13 token specifications in the v3 protocol, described below:</p>
 <table>
 <thead>
 <tr>
@@ -1331,7 +1391,7 @@ on it.</p>
 <p><img alt="💡" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.1.0/assets/svg/1f4a1.svg" title=":bulb:" /> <strong>Why multiple tokens?</strong></p>
 <p>Each use case has a different tolerance for false positive and false negative matches. By producing multiple tokens for each record using PII attributes, each user can customize their match logic to trade-off between different kinds of match errors. Linking records that match on <em>any</em> token will result in fewer false negatives, and linking records that match <em>all</em> tokens will result in fewer false positives. User can design their own match strategies by using subsets of tokens.</p>
 </blockquote>
-<p>If you need the same-key stability fix described in the security findings, use <code>OpprlV2</code> instead of <code>OpprlV1</code>. The examples in this guide now use V2, and V1 remains available for historical compatibility checks.</p>
+<p>The examples in this guide use OPPRL v3, the post-quantum version of the protocol, which new integrations should use. <code>OpprlV2</code> and <code>OpprlV1</code> remain available, and their tokens are unchanged. v3 tokens do not match v1/v2 tokens. See <a href="../migrating-to-v3/">Migrating from OPPRL v2 to v3</a> before switching existing datasets.</p>
 <h2 id="transcryption-and-ephemeral-tokens">Transcryption and Ephemeral Tokens</h2>
 <p>New code should use <code>transcrypt_out</code> and <code>transcrypt_in</code>. The previous
 <code>transcode_out</code> and <code>transcode_in</code> names remain available as deprecated
@@ -1342,16 +1402,16 @@ compatibility aliases.</p>
 <h3 id="sender">Sender</h3>
 <p>Spindle-token provides the <code>transcrypt_out</code> function in for the sender to call on their tokenized datasets. In the following code snippet, notice the 2 records pertaining to the same subject (<code>label = 1</code>) no longer have identical tokens. The <code>tokens_to_send</code> DataFrame can safely be written files or a database and delivered to the recipient.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token</span><span class="w"> </span><span class="kn">import</span> <span class="n">transcrypt_out</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token.opprl</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpprlV2</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token.opprl</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpprlV3</span>
 
 <span class="n">tokens_to_send</span> <span class="o">=</span> <span class="n">transcrypt_out</span><span class="p">(</span>
     <span class="n">tokens</span><span class="p">,</span>
-    <span class="n">tokens</span><span class="o">=</span><span class="p">(</span><span class="n">OpprlV2</span><span class="o">.</span><span class="n">token1</span><span class="p">,</span> <span class="n">OpprlV2</span><span class="o">.</span><span class="n">token2</span><span class="p">,</span> <span class="n">OpprlV2</span><span class="o">.</span><span class="n">token3</span><span class="p">),</span>
-    <span class="n">recipient_public_key</span><span class="o">=</span><span class="sa">b</span><span class="s2">&quot;&quot;&quot;-----BEGIN PUBLIC KEY----- ...&quot;&quot;&quot;</span><span class="p">,</span>
+    <span class="n">tokens</span><span class="o">=</span><span class="p">(</span><span class="n">OpprlV3</span><span class="o">.</span><span class="n">token1</span><span class="p">,</span> <span class="n">OpprlV3</span><span class="o">.</span><span class="n">token2</span><span class="p">,</span> <span class="n">OpprlV3</span><span class="o">.</span><span class="n">token3</span><span class="p">),</span>
+    <span class="n">recipient_public_key</span><span class="o">=</span><span class="n">partner_public_key</span><span class="p">,</span>  <span class="c1"># The recipient&#39;s raw ML-KEM public key bytes</span>
 <span class="p">)</span>
-<span class="n">tokens</span><span class="o">.</span><span class="n">to_send</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="n">tokens_to_send</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 <span class="c1"># +-----+--------------------+--------------------+--------------------+</span>
-<span class="c1"># |label|     opprl_token_1v2|     opprl_token_2v2|     opprl_token_3v2|</span>
+<span class="c1"># |label|     opprl_token_1v3|     opprl_token_2v3|     opprl_token_3v3|</span>
 <span class="c1"># +-----+--------------------+--------------------+--------------------+</span>
 <span class="c1"># |    1|...|...|...|</span>
 <span class="c1"># |    1|...|...|...|</span>
@@ -1360,27 +1420,27 @@ compatibility aliases.</p>
 <span class="c1"># |    4|...|...|...|</span>
 <span class="c1"># +-----+--------------------+--------------------+--------------------+</span>
 </code></pre></div>
-<p>The <code>tokens</code> argument is a iterable collection containing the token specifications of the tokens to transcrypt. It is expected that the input DataFrame has columns with the same name as the <code>name</code> attribute of the token specification. For example, <code>OpprlV2.token3.name</code> is <code>opprl_token_3v2</code> and therefore the DataFrame must contain a column with that name. See the OPPRL protocol for more information on understanding the token name format.</p>
+<p>The <code>tokens</code> argument is a iterable collection containing the token specifications of the tokens to transcrypt. It is expected that the input DataFrame has columns with the same name as the <code>name</code> attribute of the token specification. For example, <code>OpprlV3.token3.name</code> is <code>opprl_token_3v3</code> and therefore the DataFrame must contain a column with that name. See the OPPRL protocol for more information on understanding the token name format.</p>
 <p>The <code>recipient_public_key</code> argument is the public key provided by the intended recipient.</p>
 <h3 id="recipient">Recipient</h3>
 <p>The <code>transcrypt_in</code> function provides the transcryption process for the recipient. It is called on a dataset produced by the sender using <code>transcrypt_out</code> to convert ephemeral tokens into normal tokens that will match other tokenized datasets maintained by the recipient, including prior datasets delivered from the same sender.</p>
 <p>Notice that the first 2 records pertaining to the same subject (label = 1) have identical tokens again, but do these tokens are not the same as the original tokens because they are encrypted with the scheme for the recipient.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token</span><span class="w"> </span><span class="kn">import</span> <span class="n">transcrypt_in</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token.opprl</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpprlV2</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token.opprl</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpprlV3</span>
 
 <span class="n">tokens_received</span> <span class="o">=</span> <span class="n">transcrypt_in</span><span class="p">(</span>
     <span class="n">tokens_to_send</span><span class="p">,</span>
-    <span class="n">tokens</span><span class="o">=</span><span class="p">(</span><span class="n">OpprlV2</span><span class="o">.</span><span class="n">token1</span><span class="p">,</span> <span class="n">OpprlV2</span><span class="o">.</span><span class="n">token2</span><span class="p">,</span> <span class="n">OpprlV2</span><span class="o">.</span><span class="n">token3</span><span class="p">),</span>
+    <span class="n">tokens</span><span class="o">=</span><span class="p">(</span><span class="n">OpprlV3</span><span class="o">.</span><span class="n">token1</span><span class="p">,</span> <span class="n">OpprlV3</span><span class="o">.</span><span class="n">token2</span><span class="p">,</span> <span class="n">OpprlV3</span><span class="o">.</span><span class="n">token3</span><span class="p">),</span>
 <span class="p">)</span>
 <span class="n">tokens_received</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 <span class="c1"># +-----+--------------------+--------------------+--------------------+</span>
-<span class="c1"># |label|       opprl_token_1|       opprl_token_2|       opprl_token_3|</span>
+<span class="c1"># |label|     opprl_token_1v3|     opprl_token_2v3|     opprl_token_3v3|</span>
 <span class="c1"># +-----+--------------------+--------------------+--------------------+</span>
-<span class="c1"># |    1|q1a5o2gg1hX+CFjdP...|gS2WMqSs0SReCN7Xp...|2XAgeBwomiKq2s4xO...|</span>
-<span class="c1"># |    1|q1a5o2gg1hX+CFjdP...|gS2WMqSs0SReCN7Xp...|2XAgeBwomiKq2s4xO...|</span>
-<span class="c1"># |    2|FEyzz52oI5hym0G/+...|UQDqblSWpqoH5znps...|ud2cG5YD/2yBhjZel...|</span>
-<span class="c1"># |    3|aEgXJZGUpkZxt7Z7T...|QZ5LaSiE8pMDmMKEu...|0yQxfv4EFAUHatIva...|</span>
-<span class="c1"># |    4|CgmXSDhY8mxZCRV+O...|wu+eNOqsOvh14Bjei...|7aGCrwy8tTDL3RkO6...|</span>
+<span class="c1"># |    1|...|...|...|</span>
+<span class="c1"># |    1|...|...|...|</span>
+<span class="c1"># |    2|...|...|...|</span>
+<span class="c1"># |    3|...|...|...|</span>
+<span class="c1"># |    4|...|...|...|</span>
 <span class="c1"># +-----+--------------------+--------------------+--------------------+</span>
 </code></pre></div>
 <p>As with <code>transcrypt_out</code>, the <code>tokens</code> argument is a iterable collection containing the token specifications of the tokens to transcrypt. The input DataFrame is expected to include columns with names matching the  <code>.name</code> of each token specification.</p>
@@ -1397,6 +1457,7 @@ compatibility aliases.</p>
 <li>Reference the full <a href="../../api/">API</a></li>
 <li>Learn more about using spindle-token and extending it's functionality from the advanced user guides:<ul>
 <li><a href="../databricks/">Using spindle-token on Databricks</a></li>
+<li><a href="../migrating-to-v3/">Migrating from OPPRL v2 to v3</a></li>
 <li><a href="../custom-tokens/">Defining custom token specifications</a></li>
 </ul>
 </li>

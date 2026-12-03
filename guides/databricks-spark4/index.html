@@ -379,6 +379,29 @@
   
   
     <li class="md-nav__item">
+      <a href="../migrating-to-v3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Migrating from OPPRL v2 to v3
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../custom-tokens/" class="md-nav__link">
         
   
@@ -1687,7 +1710,7 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
 </style>
 <!-- End of mermaid configuration --><div class="jupyter-wrapper">
 <div class="jp-Notebook" data-jp-theme-light="true" data-jp-theme-name="JupyterLab Light">
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=27360779">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=d9bf2d12">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -1702,19 +1725,20 @@ branch name or commit SHA.</p>
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=deb8587a">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=e6ef1784">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h2 id="prerequisites">Prerequisites<a class="anchor-link" href="#prerequisites">¶</a></h2><p>This notebook expects a Databricks secret scope named <code>spindle-token</code>
-with secrets named <code>PrivateKey</code> and <code>MyPartnerPublicKey</code>.</p>
+with secrets named <code>PrivateKey</code> and <code>MyPartnerPublicKey</code> that hold base64-encoded
+OPPRL v3 ML-KEM-1024 keys. Generate them with <code>spindle-token keygen private.key public.key</code>.</p>
 </div>
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=271f13d6">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=371b07c3">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -1727,7 +1751,7 @@ running with stricter date parsing behavior.</p>
 </div>
 </div>
 </div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs">
-<div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=42a3617e">
+<div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=b1cab099">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -1754,7 +1778,7 @@ running with stricter date parsing behavior.</p>
 </div>
 </div>
 </div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs">
-<div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=794242a0">
+<div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=080222df">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -1827,7 +1851,7 @@ print(f"numpy version: {np.__version__}")</div>
 </div>
 </div>
 </div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs">
-<div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=ae3d1217">
+<div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=1a86daa0">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -1898,7 +1922,7 @@ display(pii)</div>
 </div>
 </div>
 </div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs">
-<div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=4cfee69f">
+<div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=49a8518c">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -1916,35 +1940,39 @@ display(pii)</div>
 </div>
 </clipboard-copy>
 </div>
-<div class="highlight-ipynb hl-python"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token</span><span class="w"> </span><span class="kn">import</span> <span class="n">tokenize</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token.opprl</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpprlV2</span>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">base64</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token</span><span class="w"> </span><span class="kn">import</span> <span class="n">tokenize</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token.opprl</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpprlV3</span>
 
 <span class="n">tokens</span> <span class="o">=</span> <span class="n">tokenize</span><span class="p">(</span>
     <span class="n">pii</span><span class="p">,</span>
     <span class="n">col_mapping</span><span class="o">=</span><span class="p">{</span>
-        <span class="n">OpprlV2</span><span class="o">.</span><span class="n">first_name</span><span class="p">:</span> <span class="s2">"first_name"</span><span class="p">,</span>
-        <span class="n">OpprlV2</span><span class="o">.</span><span class="n">last_name</span><span class="p">:</span> <span class="s2">"last_name"</span><span class="p">,</span>
-        <span class="n">OpprlV2</span><span class="o">.</span><span class="n">gender</span><span class="p">:</span> <span class="s2">"gender"</span><span class="p">,</span>
-        <span class="n">OpprlV2</span><span class="o">.</span><span class="n">birth_date</span><span class="p">:</span> <span class="s2">"birth_date"</span><span class="p">,</span>
+        <span class="n">OpprlV3</span><span class="o">.</span><span class="n">first_name</span><span class="p">:</span> <span class="s2">"first_name"</span><span class="p">,</span>
+        <span class="n">OpprlV3</span><span class="o">.</span><span class="n">last_name</span><span class="p">:</span> <span class="s2">"last_name"</span><span class="p">,</span>
+        <span class="n">OpprlV3</span><span class="o">.</span><span class="n">gender</span><span class="p">:</span> <span class="s2">"gender"</span><span class="p">,</span>
+        <span class="n">OpprlV3</span><span class="o">.</span><span class="n">birth_date</span><span class="p">:</span> <span class="s2">"birth_date"</span><span class="p">,</span>
     <span class="p">},</span>
-    <span class="n">tokens</span><span class="o">=</span><span class="p">[</span><span class="n">OpprlV2</span><span class="o">.</span><span class="n">token1</span><span class="p">,</span> <span class="n">OpprlV2</span><span class="o">.</span><span class="n">token2</span><span class="p">,</span> <span class="n">OpprlV2</span><span class="o">.</span><span class="n">token3</span><span class="p">],</span>
-    <span class="n">private_key</span><span class="o">=</span><span class="n">dbutils</span><span class="o">.</span><span class="n">secrets</span><span class="o">.</span><span class="n">getBytes</span><span class="p">(</span><span class="s2">"spindle-token"</span><span class="p">,</span> <span class="s2">"PrivateKey"</span><span class="p">),</span>
+    <span class="n">tokens</span><span class="o">=</span><span class="p">[</span><span class="n">OpprlV3</span><span class="o">.</span><span class="n">token1</span><span class="p">,</span> <span class="n">OpprlV3</span><span class="o">.</span><span class="n">token2</span><span class="p">,</span> <span class="n">OpprlV3</span><span class="o">.</span><span class="n">token3</span><span class="p">],</span>
+    <span class="n">private_key</span><span class="o">=</span><span class="n">base64</span><span class="o">.</span><span class="n">b64decode</span><span class="p">(</span><span class="n">dbutils</span><span class="o">.</span><span class="n">secrets</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"spindle-token"</span><span class="p">,</span> <span class="s2">"PrivateKey"</span><span class="p">)),</span>
 <span class="p">)</span>
 <span class="n">display</span><span class="p">(</span><span class="n">tokens</span><span class="p">)</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-4">from spindle_token import tokenize
-from spindle_token.opprl import OpprlV2
+<div class="clipboard-copy-txt" id="cell-4">import base64
+
+from spindle_token import tokenize
+from spindle_token.opprl import OpprlV3
 
 tokens = tokenize(
     pii,
     col_mapping={
-        OpprlV2.first_name: "first_name",
-        OpprlV2.last_name: "last_name",
-        OpprlV2.gender: "gender",
-        OpprlV2.birth_date: "birth_date",
+        OpprlV3.first_name: "first_name",
+        OpprlV3.last_name: "last_name",
+        OpprlV3.gender: "gender",
+        OpprlV3.birth_date: "birth_date",
     },
-    tokens=[OpprlV2.token1, OpprlV2.token2, OpprlV2.token3],
-    private_key=dbutils.secrets.getBytes("spindle-token", "PrivateKey"),
+    tokens=[OpprlV3.token1, OpprlV3.token2, OpprlV3.token3],
+    private_key=base64.b64decode(dbutils.secrets.get("spindle-token", "PrivateKey")),
 )
 display(tokens)</div>
 </div>
@@ -1953,7 +1981,7 @@ display(tokens)</div>
 </div>
 </div>
 </div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs">
-<div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=20bd572c">
+<div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=94212038">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -1971,25 +1999,29 @@ display(tokens)</div>
 </div>
 </clipboard-copy>
 </div>
-<div class="highlight-ipynb hl-python"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token</span><span class="w"> </span><span class="kn">import</span> <span class="n">transcrypt_out</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token.opprl</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpprlV2</span>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">base64</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token</span><span class="w"> </span><span class="kn">import</span> <span class="n">transcrypt_out</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token.opprl</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpprlV3</span>
 
 <span class="n">ephemeral_tokens</span> <span class="o">=</span> <span class="n">transcrypt_out</span><span class="p">(</span>
     <span class="n">tokens</span><span class="p">,</span>
-    <span class="n">tokens</span><span class="o">=</span><span class="p">(</span><span class="n">OpprlV2</span><span class="o">.</span><span class="n">token1</span><span class="p">,</span> <span class="n">OpprlV2</span><span class="o">.</span><span class="n">token2</span><span class="p">,</span> <span class="n">OpprlV2</span><span class="o">.</span><span class="n">token3</span><span class="p">),</span>
-    <span class="n">recipient_public_key</span><span class="o">=</span><span class="n">dbutils</span><span class="o">.</span><span class="n">secrets</span><span class="o">.</span><span class="n">getBytes</span><span class="p">(</span><span class="s2">"spindle-token"</span><span class="p">,</span> <span class="s2">"MyPartnerPublicKey"</span><span class="p">),</span>
-    <span class="n">private_key</span><span class="o">=</span><span class="n">dbutils</span><span class="o">.</span><span class="n">secrets</span><span class="o">.</span><span class="n">getBytes</span><span class="p">(</span><span class="s2">"spindle-token"</span><span class="p">,</span> <span class="s2">"PrivateKey"</span><span class="p">),</span>
+    <span class="n">tokens</span><span class="o">=</span><span class="p">(</span><span class="n">OpprlV3</span><span class="o">.</span><span class="n">token1</span><span class="p">,</span> <span class="n">OpprlV3</span><span class="o">.</span><span class="n">token2</span><span class="p">,</span> <span class="n">OpprlV3</span><span class="o">.</span><span class="n">token3</span><span class="p">),</span>
+    <span class="n">recipient_public_key</span><span class="o">=</span><span class="n">base64</span><span class="o">.</span><span class="n">b64decode</span><span class="p">(</span><span class="n">dbutils</span><span class="o">.</span><span class="n">secrets</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"spindle-token"</span><span class="p">,</span> <span class="s2">"MyPartnerPublicKey"</span><span class="p">)),</span>
+    <span class="n">private_key</span><span class="o">=</span><span class="n">base64</span><span class="o">.</span><span class="n">b64decode</span><span class="p">(</span><span class="n">dbutils</span><span class="o">.</span><span class="n">secrets</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"spindle-token"</span><span class="p">,</span> <span class="s2">"PrivateKey"</span><span class="p">)),</span>
 <span class="p">)</span><span class="o">.</span><span class="n">drop</span><span class="p">(</span><span class="s2">"first_name"</span><span class="p">,</span> <span class="s2">"last_name"</span><span class="p">,</span> <span class="s2">"birth_date"</span><span class="p">)</span>
 <span class="n">display</span><span class="p">(</span><span class="n">ephemeral_tokens</span><span class="p">)</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-5">from spindle_token import transcrypt_out
-from spindle_token.opprl import OpprlV2
+<div class="clipboard-copy-txt" id="cell-5">import base64
+
+from spindle_token import transcrypt_out
+from spindle_token.opprl import OpprlV3
 
 ephemeral_tokens = transcrypt_out(
     tokens,
-    tokens=(OpprlV2.token1, OpprlV2.token2, OpprlV2.token3),
-    recipient_public_key=dbutils.secrets.getBytes("spindle-token", "MyPartnerPublicKey"),
-    private_key=dbutils.secrets.getBytes("spindle-token", "PrivateKey"),
+    tokens=(OpprlV3.token1, OpprlV3.token2, OpprlV3.token3),
+    recipient_public_key=base64.b64decode(dbutils.secrets.get("spindle-token", "MyPartnerPublicKey")),
+    private_key=base64.b64decode(dbutils.secrets.get("spindle-token", "PrivateKey")),
 ).drop("first_name", "last_name", "birth_date")
 display(ephemeral_tokens)</div>
 </div>
@@ -1998,7 +2030,7 @@ display(ephemeral_tokens)</div>
 </div>
 </div>
 </div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs">
-<div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=67bad187">
+<div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=d74db354">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -2016,23 +2048,27 @@ display(ephemeral_tokens)</div>
 </div>
 </clipboard-copy>
 </div>
-<div class="highlight-ipynb hl-python"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token</span><span class="w"> </span><span class="kn">import</span> <span class="n">transcrypt_in</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token.opprl</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpprlV2</span>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">base64</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token</span><span class="w"> </span><span class="kn">import</span> <span class="n">transcrypt_in</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token.opprl</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpprlV3</span>
 
 <span class="n">tokens2</span> <span class="o">=</span> <span class="n">transcrypt_in</span><span class="p">(</span>
     <span class="n">ephemeral_tokens</span><span class="p">,</span>
-    <span class="n">tokens</span><span class="o">=</span><span class="p">(</span><span class="n">OpprlV2</span><span class="o">.</span><span class="n">token1</span><span class="p">,</span> <span class="n">OpprlV2</span><span class="o">.</span><span class="n">token2</span><span class="p">,</span> <span class="n">OpprlV2</span><span class="o">.</span><span class="n">token3</span><span class="p">),</span>
-    <span class="n">private_key</span><span class="o">=</span><span class="n">dbutils</span><span class="o">.</span><span class="n">secrets</span><span class="o">.</span><span class="n">getBytes</span><span class="p">(</span><span class="s2">"spindle-token"</span><span class="p">,</span> <span class="s2">"PrivateKey"</span><span class="p">),</span>
+    <span class="n">tokens</span><span class="o">=</span><span class="p">(</span><span class="n">OpprlV3</span><span class="o">.</span><span class="n">token1</span><span class="p">,</span> <span class="n">OpprlV3</span><span class="o">.</span><span class="n">token2</span><span class="p">,</span> <span class="n">OpprlV3</span><span class="o">.</span><span class="n">token3</span><span class="p">),</span>
+    <span class="n">private_key</span><span class="o">=</span><span class="n">base64</span><span class="o">.</span><span class="n">b64decode</span><span class="p">(</span><span class="n">dbutils</span><span class="o">.</span><span class="n">secrets</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"spindle-token"</span><span class="p">,</span> <span class="s2">"PrivateKey"</span><span class="p">)),</span>
 <span class="p">)</span>
 <span class="n">display</span><span class="p">(</span><span class="n">tokens2</span><span class="p">)</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-6">from spindle_token import transcrypt_in
-from spindle_token.opprl import OpprlV2
+<div class="clipboard-copy-txt" id="cell-6">import base64
+
+from spindle_token import transcrypt_in
+from spindle_token.opprl import OpprlV3
 
 tokens2 = transcrypt_in(
     ephemeral_tokens,
-    tokens=(OpprlV2.token1, OpprlV2.token2, OpprlV2.token3),
-    private_key=dbutils.secrets.getBytes("spindle-token", "PrivateKey"),
+    tokens=(OpprlV3.token1, OpprlV3.token2, OpprlV3.token3),
+    private_key=base64.b64decode(dbutils.secrets.get("spindle-token", "PrivateKey")),
 )
 display(tokens2)</div>
 </div>

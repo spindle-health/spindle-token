@@ -12,7 +12,7 @@
         <link rel="prev" href="../getting-started/">
       
       
-        <link rel="next" href="../custom-tokens/">
+        <link rel="next" href="../migrating-to-v3/">
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
@@ -383,6 +383,29 @@
 
       </a>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migrating-to-v3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Migrating from OPPRL v2 to v3
+    
+  </span>
+  
+
+      </a>
     </li>
   
 
@@ -1776,24 +1799,19 @@ display(pii)</div>
 <br/>
 <pre><code>databricks secrets create-scope spindle-token
 </code></pre>
-<p>Add your private key as a secret in the <code>spindle-token</code> scope.</p>
+<p>Generate an OPPRL v3 key pair. v3 uses post-quantum ML-KEM-1024 keys, which are raw bytes rather than PEM. You can run this on any machine with <code>pip install spindle-token</code>:</p>
 <br/>
-<pre><code>(cat &lt;&lt; EOF
------BEGIN PRIVATE KEY-----
-...
------END PRIVATE KEY-----
-EOF
-) | databricks secrets put-secret spindle-token PrivateKey
+<pre><code>spindle-token keygen private.key public.key
 </code></pre>
-<p>Add the secrets for the public keys of the third party organizations you will be sending and receiving tokenized data to/from.</p>
+<p>Databricks secrets hold text, so store each key base64-encoded. Add your private key as a secret in the <code>spindle-token</code> scope, then delete the local copy.</p>
 <br/>
-<pre><code>(cat &lt;&lt; EOF
------BEGIN PUBLIC KEY-----
-...
------END PUBLIC KEY-----
-EOF
-) | databricks secrets put-secret spindle-token MyPartnerPublicKey
+<pre><code>base64 &lt; private.key | databricks secrets put-secret spindle-token PrivateKey
 </code></pre>
+<p>Add the secrets for the ML-KEM public keys of the third party organizations you will be sending tokenized data to, base64-encoded the same way. Share your own <code>public.key</code> with the organizations that send data to you.</p>
+<br/>
+<pre><code>base64 &lt; partner_public.key | databricks secrets put-secret spindle-token MyPartnerPublicKey
+</code></pre>
+<p>If you still exchange OPPRL v2 data, keep your RSA PEM keys in separate secrets and use <code>OpprlV2</code> for that data. See the guide to migrating from OPPRL v2 to v3.</p>
 </div>
 </div>
 </div>
@@ -1881,35 +1899,39 @@ SPINDLE_TOKEN_RECIPIENT_PUBLIC_KEY={{secrets/spindle-token/MyPartnerPublicKey}}
 </div>
 </clipboard-copy>
 </div>
-<div class="highlight-ipynb hl-python"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token</span><span class="w"> </span><span class="kn">import</span> <span class="n">tokenize</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token.opprl</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpprlV2</span>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">base64</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token</span><span class="w"> </span><span class="kn">import</span> <span class="n">tokenize</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token.opprl</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpprlV3</span>
 
 <span class="n">tokens</span> <span class="o">=</span> <span class="n">tokenize</span><span class="p">(</span>
     <span class="n">pii</span><span class="p">,</span>
     <span class="n">col_mapping</span><span class="o">=</span><span class="p">{</span>
-        <span class="n">OpprlV2</span><span class="o">.</span><span class="n">first_name</span><span class="p">:</span> <span class="s2">"first_name"</span><span class="p">,</span>
-        <span class="n">OpprlV2</span><span class="o">.</span><span class="n">last_name</span><span class="p">:</span> <span class="s2">"last_name"</span><span class="p">,</span>
-        <span class="n">OpprlV2</span><span class="o">.</span><span class="n">gender</span><span class="p">:</span> <span class="s2">"gender"</span><span class="p">,</span>
-        <span class="n">OpprlV2</span><span class="o">.</span><span class="n">birth_date</span><span class="p">:</span> <span class="s2">"birth_date"</span><span class="p">,</span>
+        <span class="n">OpprlV3</span><span class="o">.</span><span class="n">first_name</span><span class="p">:</span> <span class="s2">"first_name"</span><span class="p">,</span>
+        <span class="n">OpprlV3</span><span class="o">.</span><span class="n">last_name</span><span class="p">:</span> <span class="s2">"last_name"</span><span class="p">,</span>
+        <span class="n">OpprlV3</span><span class="o">.</span><span class="n">gender</span><span class="p">:</span> <span class="s2">"gender"</span><span class="p">,</span>
+        <span class="n">OpprlV3</span><span class="o">.</span><span class="n">birth_date</span><span class="p">:</span> <span class="s2">"birth_date"</span><span class="p">,</span>
     <span class="p">},</span>
-    <span class="n">tokens</span><span class="o">=</span><span class="p">[</span><span class="n">OpprlV2</span><span class="o">.</span><span class="n">token1</span><span class="p">,</span> <span class="n">OpprlV2</span><span class="o">.</span><span class="n">token2</span><span class="p">,</span> <span class="n">OpprlV2</span><span class="o">.</span><span class="n">token3</span><span class="p">],</span>
-    <span class="n">private_key</span><span class="o">=</span><span class="n">dbutils</span><span class="o">.</span><span class="n">secrets</span><span class="o">.</span><span class="n">getBytes</span><span class="p">(</span><span class="s2">"spindle-token"</span><span class="p">,</span> <span class="s2">"PrivateKey"</span><span class="p">),</span>
+    <span class="n">tokens</span><span class="o">=</span><span class="p">[</span><span class="n">OpprlV3</span><span class="o">.</span><span class="n">token1</span><span class="p">,</span> <span class="n">OpprlV3</span><span class="o">.</span><span class="n">token2</span><span class="p">,</span> <span class="n">OpprlV3</span><span class="o">.</span><span class="n">token3</span><span class="p">],</span>
+    <span class="n">private_key</span><span class="o">=</span><span class="n">base64</span><span class="o">.</span><span class="n">b64decode</span><span class="p">(</span><span class="n">dbutils</span><span class="o">.</span><span class="n">secrets</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"spindle-token"</span><span class="p">,</span> <span class="s2">"PrivateKey"</span><span class="p">)),</span>
 <span class="p">)</span>
 <span class="n">display</span><span class="p">(</span><span class="n">tokens</span><span class="p">)</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-3">from spindle_token import tokenize
-from spindle_token.opprl import OpprlV2
+<div class="clipboard-copy-txt" id="cell-3">import base64
+
+from spindle_token import tokenize
+from spindle_token.opprl import OpprlV3
 
 tokens = tokenize(
     pii,
     col_mapping={
-        OpprlV2.first_name: "first_name",
-        OpprlV2.last_name: "last_name",
-        OpprlV2.gender: "gender",
-        OpprlV2.birth_date: "birth_date",
+        OpprlV3.first_name: "first_name",
+        OpprlV3.last_name: "last_name",
+        OpprlV3.gender: "gender",
+        OpprlV3.birth_date: "birth_date",
     },
-    tokens=[OpprlV2.token1, OpprlV2.token2, OpprlV2.token3],
-    private_key=dbutils.secrets.getBytes("spindle-token", "PrivateKey"),
+    tokens=[OpprlV3.token1, OpprlV3.token2, OpprlV3.token3],
+    private_key=base64.b64decode(dbutils.secrets.get("spindle-token", "PrivateKey")),
 )
 display(tokens)</div>
 </div>
@@ -1949,25 +1971,29 @@ display(tokens)</div>
 </div>
 </clipboard-copy>
 </div>
-<div class="highlight-ipynb hl-python"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token</span><span class="w"> </span><span class="kn">import</span> <span class="n">transcrypt_out</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token.opprl</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpprlV2</span>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">base64</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token</span><span class="w"> </span><span class="kn">import</span> <span class="n">transcrypt_out</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token.opprl</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpprlV3</span>
 
 <span class="n">ephemeral_tokens</span> <span class="o">=</span> <span class="n">transcrypt_out</span><span class="p">(</span>
     <span class="n">tokens</span><span class="p">,</span> 
-    <span class="n">tokens</span><span class="o">=</span><span class="p">(</span><span class="n">OpprlV2</span><span class="o">.</span><span class="n">token1</span><span class="p">,</span> <span class="n">OpprlV2</span><span class="o">.</span><span class="n">token2</span><span class="p">,</span> <span class="n">OpprlV2</span><span class="o">.</span><span class="n">token3</span><span class="p">),</span> 
-    <span class="n">recipient_public_key</span><span class="o">=</span><span class="n">dbutils</span><span class="o">.</span><span class="n">secrets</span><span class="o">.</span><span class="n">getBytes</span><span class="p">(</span><span class="s2">"spindle-token"</span><span class="p">,</span> <span class="s2">"MyPartnerPublicKey"</span><span class="p">),</span>
-    <span class="n">private_key</span><span class="o">=</span><span class="n">dbutils</span><span class="o">.</span><span class="n">secrets</span><span class="o">.</span><span class="n">getBytes</span><span class="p">(</span><span class="s2">"spindle-token"</span><span class="p">,</span> <span class="s2">"PrivateKey"</span><span class="p">),</span>
+    <span class="n">tokens</span><span class="o">=</span><span class="p">(</span><span class="n">OpprlV3</span><span class="o">.</span><span class="n">token1</span><span class="p">,</span> <span class="n">OpprlV3</span><span class="o">.</span><span class="n">token2</span><span class="p">,</span> <span class="n">OpprlV3</span><span class="o">.</span><span class="n">token3</span><span class="p">),</span> 
+    <span class="n">recipient_public_key</span><span class="o">=</span><span class="n">base64</span><span class="o">.</span><span class="n">b64decode</span><span class="p">(</span><span class="n">dbutils</span><span class="o">.</span><span class="n">secrets</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"spindle-token"</span><span class="p">,</span> <span class="s2">"MyPartnerPublicKey"</span><span class="p">)),</span>
+    <span class="n">private_key</span><span class="o">=</span><span class="n">base64</span><span class="o">.</span><span class="n">b64decode</span><span class="p">(</span><span class="n">dbutils</span><span class="o">.</span><span class="n">secrets</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"spindle-token"</span><span class="p">,</span> <span class="s2">"PrivateKey"</span><span class="p">)),</span>
 <span class="p">)</span><span class="o">.</span><span class="n">drop</span><span class="p">(</span><span class="s2">"first_name"</span><span class="p">,</span> <span class="s2">"last_name"</span><span class="p">,</span> <span class="s2">"birth_date"</span><span class="p">)</span>
 <span class="n">display</span><span class="p">(</span><span class="n">ephemeral_tokens</span><span class="p">)</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-4">from spindle_token import transcrypt_out
-from spindle_token.opprl import OpprlV2
+<div class="clipboard-copy-txt" id="cell-4">import base64
+
+from spindle_token import transcrypt_out
+from spindle_token.opprl import OpprlV3
 
 ephemeral_tokens = transcrypt_out(
     tokens, 
-    tokens=(OpprlV2.token1, OpprlV2.token2, OpprlV2.token3), 
-    recipient_public_key=dbutils.secrets.getBytes("spindle-token", "MyPartnerPublicKey"),
-    private_key=dbutils.secrets.getBytes("spindle-token", "PrivateKey"),
+    tokens=(OpprlV3.token1, OpprlV3.token2, OpprlV3.token3), 
+    recipient_public_key=base64.b64decode(dbutils.secrets.get("spindle-token", "MyPartnerPublicKey")),
+    private_key=base64.b64decode(dbutils.secrets.get("spindle-token", "PrivateKey")),
 ).drop("first_name", "last_name", "birth_date")
 display(ephemeral_tokens)</div>
 </div>
@@ -2007,23 +2033,27 @@ display(ephemeral_tokens)</div>
 </div>
 </clipboard-copy>
 </div>
-<div class="highlight-ipynb hl-python"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token</span><span class="w"> </span><span class="kn">import</span> <span class="n">transcrypt_in</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token.opprl</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpprlV2</span>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">base64</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token</span><span class="w"> </span><span class="kn">import</span> <span class="n">transcrypt_in</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token.opprl</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpprlV3</span>
 
 <span class="n">tokens2</span> <span class="o">=</span> <span class="n">transcrypt_in</span><span class="p">(</span>
     <span class="n">ephemeral_tokens</span><span class="p">,</span> 
-    <span class="n">tokens</span><span class="o">=</span><span class="p">(</span><span class="n">OpprlV2</span><span class="o">.</span><span class="n">token1</span><span class="p">,</span> <span class="n">OpprlV2</span><span class="o">.</span><span class="n">token2</span><span class="p">,</span> <span class="n">OpprlV2</span><span class="o">.</span><span class="n">token3</span><span class="p">),</span> 
-    <span class="n">private_key</span><span class="o">=</span><span class="n">dbutils</span><span class="o">.</span><span class="n">secrets</span><span class="o">.</span><span class="n">getBytes</span><span class="p">(</span><span class="s2">"spindle-token"</span><span class="p">,</span> <span class="s2">"PrivateKey"</span><span class="p">),</span>
+    <span class="n">tokens</span><span class="o">=</span><span class="p">(</span><span class="n">OpprlV3</span><span class="o">.</span><span class="n">token1</span><span class="p">,</span> <span class="n">OpprlV3</span><span class="o">.</span><span class="n">token2</span><span class="p">,</span> <span class="n">OpprlV3</span><span class="o">.</span><span class="n">token3</span><span class="p">),</span> 
+    <span class="n">private_key</span><span class="o">=</span><span class="n">base64</span><span class="o">.</span><span class="n">b64decode</span><span class="p">(</span><span class="n">dbutils</span><span class="o">.</span><span class="n">secrets</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"spindle-token"</span><span class="p">,</span> <span class="s2">"PrivateKey"</span><span class="p">)),</span>
 <span class="p">)</span>
 <span class="n">display</span><span class="p">(</span><span class="n">tokens2</span><span class="p">)</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-5">from spindle_token import transcrypt_in
-from spindle_token.opprl import OpprlV2
+<div class="clipboard-copy-txt" id="cell-5">import base64
+
+from spindle_token import transcrypt_in
+from spindle_token.opprl import OpprlV3
 
 tokens2 = transcrypt_in(
     ephemeral_tokens, 
-    tokens=(OpprlV2.token1, OpprlV2.token2, OpprlV2.token3), 
-    private_key=dbutils.secrets.getBytes("spindle-token", "PrivateKey"),
+    tokens=(OpprlV3.token1, OpprlV3.token2, OpprlV3.token3), 
+    private_key=base64.b64decode(dbutils.secrets.get("spindle-token", "PrivateKey")),
 )
 display(tokens2)</div>
 </div>

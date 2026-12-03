@@ -383,6 +383,29 @@
   
   
     <li class="md-nav__item">
+      <a href="../guides/migrating-to-v3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Migrating from OPPRL v2 to v3
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../guides/custom-tokens/" class="md-nav__link">
         
   
@@ -606,6 +629,24 @@
   <a href="#spindle_token.generate_pem_keys" class="md-nav__link">
     <span class="md-ellipsis">
       generate_pem_keys
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#spindle_token.generate_mlkem_keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      generate_mlkem_keys
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#spindle_token.generate_keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      generate_keys
     </span>
   </a>
   
@@ -1406,6 +1447,24 @@
   <a href="#spindle_token.generate_pem_keys" class="md-nav__link">
     <span class="md-ellipsis">
       generate_pem_keys
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#spindle_token.generate_mlkem_keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      generate_mlkem_keys
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#spindle_token.generate_keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      generate_keys
     </span>
   </a>
   
@@ -2485,6 +2544,144 @@ to combine into the token.</p>
 
 </div>
 
+<div class="doc doc-object doc-function">
+
+
+<h3 id="spindle_token.generate_mlkem_keys" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">generate_mlkem_keys</span><span class="p">()</span></code>
+
+</h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Generate an ML-KEM-1024 private seed and corresponding raw public key.</p>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="tuple">tuple</span>[<span title="bytes">bytes</span>, <span title="bytes">bytes</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A tuple containing the 64-byte private seed and 1,568-byte public key.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="cryptography.exceptions.UnsupportedAlgorithm">UnsupportedAlgorithm</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the cryptographic backend
+does not support ML-KEM.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="spindle_token.generate_keys" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">generate_keys</span><span class="p">(</span><span class="n">algorithm</span><span class="o">=</span><span class="s1">&#39;ml-kem&#39;</span><span class="p">)</span></code>
+
+</h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Generate a key pair for the chosen algorithm. Defaults to post-quantum ML-KEM.</p>
+<p>Use <code>"ml-kem"</code> keys with OPPRL v3 tokens and <code>"rsa"</code> keys with OPPRL v1/v2 tokens.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>algorithm</code>
+            </td>
+            <td>
+                  <code><span title="typing.Literal">Literal</span>[&#39;ml-kem&#39;, &#39;rsa&#39;]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>"ml-kem"</code> (default) returns a raw ML-KEM private seed and raw public key, as
+<a class="autorefs autorefs-internal" title="generate_mlkem_keys()" href="#spindle_token.generate_mlkem_keys"><code>generate_mlkem_keys</code></a> does. <code>"rsa"</code> returns a
+2048-bit RSA key pair in PEM, as <a class="autorefs autorefs-internal" title="generate_pem_keys(key_size=2048)" href="#spindle_token.generate_pem_keys"><code>generate_pem_keys</code></a> does.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;ml-kem&#39;</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="tuple">tuple</span>[<span title="bytes">bytes</span>, <span title="bytes">bytes</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A tuple containing the private key and public key bytes.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+    </div>
+
+</div>
+
 
 
   </div>
@@ -3388,7 +3585,7 @@ to combine into the token.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The private RSA key to use when tokenizing PII and transcrypting tokens.</p>
+                <p>The private key bytes required by the selected protocol version.</p>
               </div>
             </td>
             <td>
@@ -3404,7 +3601,7 @@ to combine into the token.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The public RSA key of the intended data recipient to use when transcrypting tokens into ephemeral tokens.
+                <p>The recipient public key bytes required by the selected protocol version, used when transcrypting tokens into ephemeral tokens.
 Can be <code>None</code> if the instance of <code>TokenProtocol</code> will not be transcrypting tokens into ephemeral tokens.</p>
               </div>
             </td>

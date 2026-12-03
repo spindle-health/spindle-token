@@ -344,6 +344,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#migrating-from-opprl-v2-to-v3" class="md-nav__link">
+    <span class="md-ellipsis">
+      Migrating from OPPRL V2 to V3
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#migrating-from-opprl-v1-to-v2" class="md-nav__link">
     <span class="md-ellipsis">
       Migrating from OPPRL V1 to V2
@@ -475,6 +484,29 @@
   
   <span class="md-ellipsis">
     Spindle Token on Databricks
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guides/migrating-to-v3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Migrating from OPPRL v2 to v3
     
   </span>
   
@@ -1061,6 +1093,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#migrating-from-opprl-v2-to-v3" class="md-nav__link">
+    <span class="md-ellipsis">
+      Migrating from OPPRL V2 to V3
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#migrating-from-opprl-v1-to-v2" class="md-nav__link">
     <span class="md-ellipsis">
       Migrating from OPPRL V1 to V2
@@ -1156,9 +1197,15 @@ names without Spark:</p>
 <h2 id="getting-started">Getting Started</h2>
 <p>See the <a href="https://token.spindlehealth.com/guides/getting-started/">getting started guide</a> on the project's web page for an detailed explanation of how spindle-token is used including example code snippets.</p>
 <p>The full <a href="https://token.spindlehealth.com/api/">API</a> and an <a href="https://token.spindlehealth.com/guides/databricks/">example usage on Databricks</a> are also provided on the project's web page.</p>
+<h2 id="migrating-from-opprl-v2-to-v3">Migrating from OPPRL V2 to V3</h2>
+<p>New integrations should use <code>OpprlV3</code>, the post-quantum version of the protocol.
+It uses ML-KEM-1024 keys instead of RSA keys, and its tokens do not match V2
+tokens, even for identical PII. Existing V1/V2 code keeps working unchanged in
+spindle-token 3.x. See the
+<a href="https://token.spindlehealth.com/guides/migrating-to-v3/">migration guide</a> for
+the steps.</p>
 <h2 id="migrating-from-opprl-v1-to-v2">Migrating from OPPRL V1 to V2</h2>
-<p>New integrations should use <code>OpprlV2</code>. The current examples in this repository
-use V2 unless they are explicitly historical.</p>
+<p>If you are staying on RSA keys, use <code>OpprlV2</code> rather than <code>OpprlV1</code>.</p>
 <p>If you already have code that imports <code>OpprlV1</code>, the migration path is usually a
 small mechanical change:</p>
 <ol>

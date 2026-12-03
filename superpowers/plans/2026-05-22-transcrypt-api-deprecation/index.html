@@ -379,6 +379,29 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../guides/migrating-to-v3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Migrating from OPPRL v2 to v3
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../guides/custom-tokens/" class="md-nav__link">
         
   
@@ -1334,7 +1357,8 @@ spindle-token transcrypt [OPTIONS] COMMAND [ARGS]...
 <p><strong>Options:</strong></p>
 <div class="highlight"><pre><span></span><code>  -t, --token TOKEN           The column name of an OPPRL token on the input
                               data to transcrypt.  [required]
-  -k, --key FILENAME          The PEM file containing your private key.
+  -k, --key FILENAME          The private key file: RSA PEM for v1/v2 or a raw
+                              ML-KEM-1024 seed for v3.
   -f, --format [parquet|csv]  The file format of input and output data files.
                               [required]
   -p, --parallelism INTEGER   The number of worker threads to parallelize
@@ -1352,9 +1376,10 @@ spindle-token transcrypt [OPTIONS] COMMAND [ARGS]...
 <p><strong>Options:</strong></p>
 <div class="highlight"><pre><span></span><code>  -t, --token TOKEN           The column name of an OPPRL token on the input
                               data to transcrypt.  [required]
-  -r, --recipient FILENAME    The PEM file containing the recipients public
-                              key.
-  -k, --key FILENAME          The PEM file containing your private key.
+  -r, --recipient FILENAME    The recipient public key file: RSA PEM for v1/v2
+                              or raw ML-KEM-1024 bytes for v3.
+  -k, --key FILENAME          The private key file: RSA PEM for v1/v2 or a raw
+                              ML-KEM-1024 seed for v3.
   -f, --format [parquet|csv]  The file format of input and output data files.
                               [required]
   -p, --parallelism INTEGER   The number of worker threads to parallelize

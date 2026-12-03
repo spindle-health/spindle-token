@@ -383,6 +383,29 @@
   
   
     <li class="md-nav__item">
+      <a href="../guides/migrating-to-v3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Migrating from OPPRL v2 to v3
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../guides/custom-tokens/" class="md-nav__link">
         
   
@@ -971,27 +994,37 @@ Make sure the python interpreter directory is on your PATH.</p>
 <p>Once installed, you can run the commands for <code>tokenize</code> and <code>transcrypt</code> with the relevant options and arguments. All commands and sub-commands follow the same general design. Positional arguments and paths the the input data and desired location to write output data. Options configure how the input data is transformed. For example, options dictate which tokens should be generated, which file format to use, and the encryption key.</p>
 <p>This example invocation of the <code>tokenize</code> command illustrates the general pattern.</p>
 <div class="highlight"><pre><span></span><code>spindle-token tokenize \
-    --token opprl_token_1v2 --token opprl_token_2v2 --token opprl_token_3v2 \
-    --key private_key.pem \
+    --token opprl_token_1v3 --token opprl_token_2v3 --token opprl_token_3v3 \
+    --key private.key \
     --format csv \
     --parallelism 1 \
     pii.csv tokens.csv
 </code></pre></div>
+<h3 id="generating-keys">Generating Keys</h3>
+<p>Use the <code>keygen</code> command to create a key pair. It defaults to ML-KEM keys for OPPRL v3; pass <code>--algorithm rsa</code> for v1/v2 PEM keys. It never overwrites existing files, and it creates the private key file readable only by you.</p>
+<div class="highlight"><pre><span></span><code>spindle-token keygen private.key public.key
+spindle-token keygen --algorithm rsa private.pem public.pem
+</code></pre></div>
 <h3 id="encryption-keys">Encryption Keys</h3>
-<p>The OPPRL protocol leaves the responsibility of encryption key management to the user. The spindle-token CLI assumes the public and private keys are stored in files on the local filesystem. The location of the PEM file can be passed using the corresponding option or an environment variable. This table describes the option names and environment variables that can be use to supply private and public keys respectively.</p>
-<p><strong>Private Key</strong></p>
-<p>The private RSA key can be set using one of the following methods:</p>
+<p>The OPPRL protocol leaves the responsibility of encryption key management to the user. Key format depends on the protocol version selected by the tokens:</p>
 <ul>
-<li>Use the <code>--key</code> option (or <code>-k</code> alias) to specify a path to a PEM file.</li>
-<li>Set the <code>SPINDLE_TOKEN_PRIVATE_KEY_FILE</code> environment variable to specify a path the PEM file.</li>
-<li>Set the <code>SPINDLE_TOKEN_PRIVATE_KEY</code> environment variable to specify the key as a UTF-8 string. If both environment variables are set, the <code>_FILE</code> variant takes precedence.</li>
+<li>OPPRL v1/v2 use RSA keys in PEM format.</li>
+<li>OPPRL v3 uses raw ML-KEM-1024 key bytes. The private key is the 64-byte seed and the public key is 1568 bytes.</li>
+</ul>
+<p>Key files are read as bytes. For environment variables that contain the key value directly (rather than a <code>_FILE</code> path), supply v1/v2 keys as UTF-8 PEM text and v3 keys as base64-encoded raw bytes. If both forms are set, the <code>_FILE</code> variant takes precedence. Do not mix v3 and non-v3 tokens in a single CLI operation.</p>
+<p><strong>Private Key</strong></p>
+<p>The private key can be set using one of the following methods:</p>
+<ul>
+<li>Use the <code>--key</code> option (or <code>-k</code> alias) to specify a PEM file for v1/v2, or a raw 64-byte ML-KEM-1024 seed file for v3.</li>
+<li>Set the <code>SPINDLE_TOKEN_PRIVATE_KEY_FILE</code> environment variable to the corresponding key file path.</li>
+<li>Set <code>SPINDLE_TOKEN_PRIVATE_KEY</code> to UTF-8 PEM text for v1/v2 or base64-encoded raw seed bytes for v3.</li>
 </ul>
 <p><strong>Public Keys</strong></p>
-<p>The public keys of data recipients (used in transcryption) can be set using one of the following methods:</p>
+<p>The public key of the recipient (used in transcryption) can be set using one of the following methods:</p>
 <ul>
-<li>Use the <code>--recipient</code> option (or <code>-r</code> alias) to specify a path to a PEM file.</li>
-<li>Set the <code>SPINDLE_TOKEN_RECIPIENT_PUBLIC_KEY_FILE</code> environment variable to specify a path the PEM file.</li>
-<li>Set the <code>SPINDLE_TOKEN_RECIPIENT_PUBLIC_KEY</code> environment variable to specify the key as a UTF-8 string. If both environment variables are set, the <code>_FILE</code> variant takes precedence.</li>
+<li>Use the <code>--recipient</code> option (or <code>-r</code> alias) to specify a PEM file for v1/v2, or a raw 1568-byte ML-KEM-1024 public-key file for v3.</li>
+<li>Set the <code>SPINDLE_TOKEN_RECIPIENT_PUBLIC_KEY_FILE</code> environment variable to the corresponding key file path.</li>
+<li>Set <code>SPINDLE_TOKEN_RECIPIENT_PUBLIC_KEY</code> to UTF-8 PEM text for v1/v2 or base64-encoded raw public-key bytes for v3.</li>
 </ul>
 <h3 id="file-formats">File Formats</h3>
 <p>The spindle-token CLI supports multiple data file formats. The recommended file format is <a href="https://parquet.apache.org/">parquet</a> because parquet files are efficient, compressed, and have unambiguous schemas. The spindle-token CLI also supports CSV files. The file format must be specified using the <code>--format</code> option or <code>SPINDLE_TOKEN_FORMAT</code> environment variable.</p>
@@ -1041,7 +1074,8 @@ containing a dataset partitioned into files.</p>
 <p><strong>Options:</strong></p>
 <div class="highlight"><pre><span></span><code>  -t, --token TOKEN           An OPPRL token to add to the dataset. Can be
                               passed multiple times.  [required]
-  -k, --key FILENAME          The PEM file containing your private key.
+  -k, --key FILENAME          The private key file: RSA PEM for v1/v2 or a raw
+                              ML-KEM-1024 seed for v3.
   -f, --format [parquet|csv]  The file format of input and output data files.
                               [required]
   -p, --parallelism INTEGER   The number of worker threads to parallelize
@@ -1067,7 +1101,8 @@ containing a dataset partitioned into files.</p>
 <p><strong>Options:</strong></p>
 <div class="highlight"><pre><span></span><code>  -t, --token TOKEN           The column name of an OPPRL token on the input
                               data to transcrypt.  [required]
-  -k, --key FILENAME          The PEM file containing your private key.
+  -k, --key FILENAME          The private key file: RSA PEM for v1/v2 or a raw
+                              ML-KEM-1024 seed for v3.
   -f, --format [parquet|csv]  The file format of input and output data files.
                               [required]
   -p, --parallelism INTEGER   The number of worker threads to parallelize
@@ -1085,9 +1120,10 @@ containing a dataset partitioned into files.</p>
 <p><strong>Options:</strong></p>
 <div class="highlight"><pre><span></span><code>  -t, --token TOKEN           The column name of an OPPRL token on the input
                               data to transcrypt.  [required]
-  -r, --recipient FILENAME    The PEM file containing the recipients public
-                              key.
-  -k, --key FILENAME          The PEM file containing your private key.
+  -r, --recipient FILENAME    The recipient public key file: RSA PEM for v1/v2
+                              or raw ML-KEM-1024 bytes for v3.
+  -k, --key FILENAME          The private key file: RSA PEM for v1/v2 or a raw
+                              ML-KEM-1024 seed for v3.
   -f, --format [parquet|csv]  The file format of input and output data files.
                               [required]
   -p, --parallelism INTEGER   The number of worker threads to parallelize

@@ -383,6 +383,29 @@
   
   
     <li class="md-nav__item">
+      <a href="../../guides/migrating-to-v3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Migrating from OPPRL v2 to v3
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../guides/custom-tokens/" class="md-nav__link">
         
   
@@ -957,7 +980,9 @@
 
 
 <h1 id="open-privacy-preserving-record-linkage-protocol">Open Privacy Preserving Record Linkage Protocol</h1>
-<p>Version 1.0</p>
+<p>Version 1.1</p>
+<p>This revision adds OPPRL v3. The v1 and v2 algorithms and wire formats
+remain unchanged.</p>
 <h1 id="1-overview">1. Overview</h1>
 <p>This document is a specification for the Open Privacy Preserving Record
 Linkage (OPPRL) protocol, which brings the capability to link records
@@ -1013,6 +1038,11 @@ ingested using the recipient’s secret key. At no point in the
 <p><strong>Asymmetric Encryption:</strong> Encryption using a pair of keys: a public key
 for encryption and a private key for decryption. Allows secure
 communication without pre-sharing a secret key.</p>
+<p><strong>Key Encapsulation Mechanism (KEM):</strong> A public-key mechanism in which a
+sender uses a recipient’s public key to produce a ciphertext and shared
+secret, and the recipient uses its private key to recover the same
+secret. OPPRL v3 uses ML-KEM-1024 for this purpose; it does not directly
+encrypt the token hash with the public key.</p>
 <p><strong>Attribute:</strong> A single field of a record denoting one piece of
 information about the subject. </p>
 <p><strong>Custodian:</strong> A user in possession of a data asset.</p>
@@ -1021,11 +1051,11 @@ dataset, or a collection of related datasets.</p>
 <p><strong>Derived Attribute:</strong> An attribute created by transforming another
 attribute. For example, a first initial attribute can be derived from
 a first name attribute. </p>
-<p><strong>Ephemeral Token:</strong> A token produced with
-non-deterministic encryption (ie. RSA with OAEP and MGF1) that is used
-when data is in transit from a sender to recipient. Ephemeral tokens
-cannot be used for record linkage until they are transcrypted into normal
-tokens by the recipient.</p>
+<p><strong>Ephemeral Token:</strong> A token produced with non-deterministic encryption
+(RSA-OAEP for v1/v2, or ML-KEM-1024 encapsulation with AES-GCM for v3)
+that is used when data is in transit from a sender to recipient.
+Ephemeral tokens cannot be used for record linkage until they are
+transcrypted into normal tokens by the recipient.</p>
 <p><strong>Implementer:</strong> An individual or organization that creates a software
 tool that implements this specification.</p>
 <p><strong>Normalization:</strong> A transformation applied to an attribute to
@@ -1056,9 +1086,10 @@ individual or organization.</p>
 <h1 id="3-encryption-keys"><a name="keys"></a> 3. Encryption Keys</h1>
 <p>The OPPRL protocol relies heavily on cryptographic functions. Some of
 these functions encrypt and decrypt values using an encryption key.</p>
-<h2 id="31-user-specific-rsa-key-pair"><a name="rsa_key"></a> 3.1 User Specific RSA Key Pair</h2>
+<h2 id="31-versions-1-and-2-user-specific-rsa-key-pair"><a name="rsa_key"></a> 3.1 Versions 1 and 2: User Specific RSA Key Pair</h2>
 <p>A user/organization specific RSA key pair consisting of a private key
-and corresponding public key. Keys should be 2048 bits or larger
+and corresponding public key. This key pair is used by OPPRL versions 1
+and 2. Keys should be 2048 bits or larger
 [RFC 8017].</p>
 <p>Under no circumstances should a user’s private key be shared with other
 users or any other third party. Doing so would compromise security and
@@ -1066,29 +1097,73 @@ privacy of the user’s OPPRL tokens.</p>
 <p>Implementers may add additional functionality to manage this key pair on
 behalf of users, or rely on the user to supply their own keys. Secure
 method for this are out of scope for this protocol.</p>
-<h2 id="32-derived-aes-key"><a name="aes_key"></a> 3.2 Derived AES Key</h2>
+<h2 id="32-versions-1-and-2-derived-aes-key"><a name="aes_key"></a> 3.2 Versions 1 and 2: Derived AES Key</h2>
 <p>A key used when performing AES-GCM-SIV symmetric encryption and
 decryption. To reduce the number of encryption keys that users must
 coordinate, this key is derived from the private key of the user
-specific RSA key pair.</p>
+specific RSA key pair in OPPRL versions 1 and 2.</p>
 <p>During normal operation, users should not be accessing this AES key and
 it should never be persisted or output in any way by OPPRL
 implementations.</p>
-<h3 id="321-version-10">3.2.1 Version &gt;=1.0</h3>
+<h3 id="321-version-1x">3.2.1 Version 1.x</h3>
 <p>A 32 byte key is derived from the user’s private RSA key using the HKDF
 algorithm [RFC 5869].</p>
 <p>When deriving the AES key using HKDF, no salt is used and the “info”
 argument is set as the UTF-8 encoding of the text “opprl.v1.aes” in
 order to ensure the derived key is specific to the OPPRL key derivation.</p>
-<h3 id="322-version-10">3.2.2 Version &lt;1.0</h3>
+<h3 id="322-version-2x">3.2.2 Version 2.x</h3>
+<p>The RSA private key is first decoded and re-encoded as DER PKCS#8 with
+no encryption. A 32-byte key is then derived from those canonical bytes
+using HKDF-SHA256 with no salt and <code>info</code> set to the UTF-8 encoding of
+<code>opprl.v2.aes</code>.</p>
+<h3 id="323-version-10">3.2.3 Version &lt;1.0</h3>
 <p>A 32 byte key is derived from the user’s private RSA key using the
 SHAKE256 algorithm [FIPS 202].</p>
+<h2 id="33-version-3-ml-kem-1024-key-pair">3.3 Version 3: ML-KEM-1024 Key Pair</h2>
+<p>An OPPRL v3 user/organization key pair consists of an ML-KEM-1024 private
+key and its corresponding public key, as specified by FIPS 203. The
+private key is represented by the 64-byte KeyGen seed: the 32-byte <code>d</code>
+value followed by the 32-byte <code>z</code> value used by ML-KEM.KeyGen_internal.
+The public key is represented as 1,568 raw bytes. These keys are raw
+binary values; PEM encoding and RSA key canonicalization are not used
+for v3. NIST recognizes the seed as an acceptable key-pair format
+(<a href="https://csrc.nist.gov/Projects/Post-Quantum-Cryptography/faqs">NIST PQC FAQ</a>).</p>
+<p>The private seed must be kept secret and must never be shared. The
+public key must be authenticated as belonging to the intended recipient
+before it is used for transcryption. Key exchange and key management
+remain outside the scope of this protocol.</p>
+<p>An implementation may use v3 only when its cryptographic backend
+supports ML-KEM-1024 key generation, encapsulation, and decapsulation. If
+the backend does not support these operations, the implementation must
+report that v3 is unsupported; it must not silently fall back to RSA.
+Implementers should check the current NIST FIPS 203 errata before
+deployment.</p>
+<p>Version 3 uses ML-KEM-1024, AES-256, and SHA-384 or stronger so that it
+aligns with the NSA Commercial National Security Algorithm Suite 2.0
+(CNSA 2.0) parameter choices for key establishment, symmetric encryption,
+and hashing.</p>
+<h2 id="34-version-3-derived-aes-key"><a name="aes_key_v3"></a> 3.4 Version 3: Derived AES Key</h2>
+<p>For v3 tokenization, a 32-byte AES key is derived from the 64-byte
+ML-KEM-1024 private seed using HKDF-SHA384 [RFC 5869]. The salt is
+omitted. The <code>info</code> value is the UTF-8 encoding of <code>opprl.v3.aes</code>.
+Implementations must not persist or expose the derived key.</p>
 <h1 id="4-functions"><a name="funcs"></a> 4. Functions</h1>
 <p>A variety of transformations are used when normalizing PII and encoding
 encrypted data as text. In order to preserve token equality across
 implementations, this section describes the suite of relevant
 transformations as functions. These functions are referenced throughout
 the remainder of this document to describe the behavior of data flows.</p>
+<h3 id="aes_gcm_decrypt"><code>AES_GCM_DECRYPT</code></h3>
+<p>Version 3 only. <code>AES_GCM_DECRYPT(key, nonce, ciphertext, associated_data)</code>
+decrypts and authenticates <code>ciphertext</code> with AES-256-GCM using a 32-byte
+<code>key</code>, a 12-byte <code>nonce</code>, and a 16-byte authentication tag that is the last
+16 bytes of <code>ciphertext</code> [NIST SP 800-38D]. If authentication fails, the
+input must be rejected and no plaintext returned.</p>
+<h3 id="aes_gcm_encrypt"><code>AES_GCM_ENCRYPT</code></h3>
+<p>Version 3 only. <code>AES_GCM_ENCRYPT(key, nonce, plaintext, associated_data)</code>
+encrypts <code>plaintext</code> with AES-256-GCM using a 32-byte <code>key</code> and a 12-byte
+<code>nonce</code> [NIST SP 800-38D]. The output is the ciphertext followed by the
+16-byte authentication tag.</p>
 <h3 id="alpha_ws_only"><code>ALPHA_WS_ONLY</code></h3>
 <p>Remove all characters of a string aside from alpha characters 
 (<a href="https://en.wikipedia.org/wiki/Regular_expression#IEEE_POSIX_Standard">IEEE POSIX Standard</a>
@@ -1108,10 +1183,11 @@ files can cause issues if not handled carefully.</p>
 space character.</p>
 <p>Example: <code>COLLAPSE_WS("Hello   world   ") =&gt; "Hello world "</code></p>
 <h3 id="decrypt_aes_gcm_siv"><code>DECRYPT_AES_GCM_SIV</code></h3>
-<p>Decrypts input binary data using the AES-GCM-SIV algorithm and user’s
-secret key from <a href="#aes_key" class="ref">Section 3.2</a>. This specific
-variant of AES is resistant to nonce reuse, which is critical for
-tokenization applications [RFC 8452].</p>
+<p>Decrypts input binary data using the AES-GCM-SIV algorithm and the secret
+key derived for the applicable protocol version: Section 3.2 for v1/v2
+or Section 3.4 for v3. This specific variant of AES is resistant to
+nonce reuse, which is critical for tokenization applications
+[RFC 8452].</p>
 <h3 id="decrypt_rsa"><code>DECRYPT_RSA</code></h3>
 <p>Decrypts input binary data using the RSA algorithm and the private key
 corresponding to the public key used to encrypt the data. This function
@@ -1119,6 +1195,10 @@ should use OAEP padding with SHA256 for both the mask generation
 function (MGF1) and the hashing algorithm [RFC 8017].</p>
 <p>See <a href="#rsa_key" class="ref">Section 3.1</a> for more details about the RSA
 key pair.</p>
+<h3 id="derive_aes_key_v3"><code>DERIVE_AES_KEY_V3</code></h3>
+<p>Version 3 only. Derives the 32-byte tokenization key from a 64-byte
+ML-KEM-1024 private seed as described in
+<a href="#aes_key_v3" class="ref">Section 3.4</a>.</p>
 <h3 id="digits_only"><code>DIGITS_ONLY</code></h3>
 <p>Removes all non-digit characters from a string of text.</p>
 <p>Example: <code>DIGITS_ONLY("abc-123 456") =&gt; "123456"</code></p>
@@ -1129,9 +1209,9 @@ unchanged.</p>
 <p><code>EMPTY_TO_NULL("") =&gt; null</code></p>
 <p><code>EMPTY_TO_NULL("abc") =&gt; "abc"</code></p>
 <h3 id="encrypt_aes_gcm_siv"><code>ENCRYPT_AES_GCM_SIV</code></h3>
-<p>Encrypts input binary data using the AES-GCM-SIV algorithm and user’s
-secret key from <a href="#aes_key" class="ref">Section 3.2</a>
-[RFC 8452].</p>
+<p>Encrypts input binary data using the AES-GCM-SIV algorithm and the secret
+key derived for the applicable protocol version: Section 3.2 for v1/v2
+or Section 3.4 for v3 [RFC 8452].</p>
 <h3 id="encrypt_rsa"><code>ENCRYPT_RSA</code></h3>
 <p>Encrypts input binary data using the RSA algorithm and a recipient’s
 public key. See <a href="#rsa_key" class="ref">Section 3.1</a> [RFC 8017].</p>
@@ -1141,6 +1221,10 @@ public key. See <a href="#rsa_key" class="ref">Section 3.1</a> [RFC 8017].</p>
 <h3 id="format_date"><code>FORMAT_DATE</code></h3>
 <p>Returns the given date as a formatted string in the <code>yyyy-MM-dd</code> format.</p>
 <p>Example: <code>FORMAT_DATE(date) =&gt; "1997-01-01"</code></p>
+<h3 id="hkdf_sha384"><code>HKDF_SHA384</code></h3>
+<p>Version 3 only. <code>HKDF_SHA384(input_key_material, salt, info, length)</code>
+derives <code>length</code> bytes using HKDF with SHA-384 [RFC 5869]. A <code>salt</code> of
+<code>None</code> means the salt is omitted.</p>
 <h3 id="is_valid_ssn"><code>IS_VALID_SSN</code></h3>
 <p>Returns <code>TRUE</code> if the input string is a valid US Social Security Number
 and <code>FALSE</code> otherwise [SSA 1982, SSA 2011].</p>
@@ -1169,6 +1253,14 @@ whitespace unchanged.</p>
 <p>Returns the Metaphone phonetic encoding of a string
 [Philips 1990].</p>
 <p>Example: <code>METAPHONE("Healthcare") =&gt; "HL0KR"</code></p>
+<h3 id="ml_kem_1024_decapsulate"><code>ML_KEM_1024_DECAPSULATE</code></h3>
+<p>Version 3 only. <code>ML_KEM_1024_DECAPSULATE(private_key_seed, kem_ciphertext)</code>
+expands the 64-byte seed into an ML-KEM-1024 decapsulation key and returns
+the 32-byte shared secret for the 1,568-byte <code>kem_ciphertext</code> [FIPS 203].</p>
+<h3 id="ml_kem_1024_encapsulate"><code>ML_KEM_1024_ENCAPSULATE</code></h3>
+<p>Version 3 only. <code>ML_KEM_1024_ENCAPSULATE(public_key)</code> takes a 1,568-byte
+ML-KEM-1024 encapsulation key and returns a 32-byte shared secret and a
+1,568-byte ciphertext [FIPS 203].</p>
 <h3 id="null_if_not"><code>NULL_IF_NOT</code></h3>
 <p>Takes a boolean condition and a value. If the condition is true, returns
 the value unchanged. Otherwise return <code>NULL</code>.</p>
@@ -1178,6 +1270,9 @@ the value unchanged. Otherwise return <code>NULL</code>.</p>
 <h3 id="parse_date"><code>PARSE_DATE</code></h3>
 <p>Parses a date (or timestamp) from a string of text. The exact logic will
 vary by use case depending on the format of the input string.</p>
+<h3 id="random_bytes"><code>RANDOM_BYTES</code></h3>
+<p>Version 3 only. <code>RANDOM_BYTES(n)</code> returns <code>n</code> bytes from a
+cryptographically secure random number generator.</p>
 <h3 id="remap"><code>REMAP</code></h3>
 <p>Remaps the input value according to a lookup table. Non-null input
 values that are not found in the lookup table are given a default output
@@ -1462,8 +1557,9 @@ each user’s respective secret key.</p>
   <a href="#hashing" class="ref">Section 6.1.2</a>.</p>
 </li>
 <li>
-<p><strong><code>key</code>:</strong> The 32 byte AES key described in
-  <a href="#aes_key" class="ref">Section 3.2</a>.</p>
+<p><strong><code>key</code>:</strong> The 32-byte AES key described in
+  <a href="#aes_key" class="ref">Section 3.2</a> for v1/v2, or
+  <a href="#aes_key_v3" class="ref">Section 3.4</a> for v3.</p>
 </li>
 </ul>
 <p><strong>Process:</strong></p>
@@ -1540,6 +1636,10 @@ that they must appear in the joined PII string in
 <p><strong>Token 13</strong>: Health Plan Group Number, Health Plan Member ID</p>
 </li>
 </ul>
+<p>Version 3 uses the same normalized PII attributes and token attribute
+subsets listed above, with its v3-specific cryptographic procedures in
+Sections 3.3, 3.4, 7.3, and 7.4. V3 tokens remain distinct from v1/v2
+tokens and cannot be mixed with other protocol versions in one operation.</p>
 <h1 id="7-transcrypting-tokens"><a name="transcode"></a> 7. Transcrypting Tokens</h1>
 <p>A key function of Privacy Preserving Record Linkage (PPRL) is the
 ability to associate records describing the same Subject without
@@ -1560,7 +1660,14 @@ token representation that could be used by untrusted third parties, a
 Custodian and Recipient. The workflow is broken up into 2 data flows:
 one performed by the Custodian to prepare data to be shared, and one
 performed by the recipient to create linkable tokenized records.</p>
-<h2 id="71-data-flow-custodian-tokens-to-ephemeral-tokens"><a name="transcode_out"></a> 7.1 Data Flow: Custodian Tokens to Ephemeral Tokens</h2>
+<p>Sections 7.1 and 7.2 specify the RSA-based v1/v2 flow and remain
+unchanged. Sections 7.3 and 7.4 specify the ML-KEM-1024-based v3 flow.
+The protocol version must be agreed out of band and must not be inferred
+from token bytes. V3 tokens do not equality-match v1/v2 tokens, even when
+they represent the same PII. A single operation must not mix v3 tokens
+with tokens from another protocol version; process each version
+separately.</p>
+<h2 id="71-versions-1-and-2-custodian-tokens-to-ephemeral-tokens"><a name="transcode_out"></a> 7.1 Versions 1 and 2: Custodian Tokens to Ephemeral Tokens</h2>
 <p>Prior to this data flow, the Recipient must have shared their public RSA
 key with the Custodian that will be sending data. This key exchange can
 occur over unsecured communication channels as long as the Recipient’s
@@ -1590,7 +1697,7 @@ return BASE64_NO_NEWLINE(e)
 </code></pre>
 <p>See function definitions in <a href="#funcs" class="ref"></a>.</p>
 <p><strong>Result:</strong> A base64 encoded ephemeral token.</p>
-<h2 id="72-data-flow-ephemeral-tokens-to-recipient-tokens">7.2 Data Flow: Ephemeral Tokens to Recipient Tokens</h2>
+<h2 id="72-versions-1-and-2-ephemeral-tokens-to-recipient-tokens">7.2 Versions 1 and 2: Ephemeral Tokens to Recipient Tokens</h2>
 <p>This data flow is performed by a Recipient of ephemeral tokens created
 by a Custodian with the Recipient’s public key. Ephemeral tokens are
 base6</p>
@@ -1614,6 +1721,67 @@ return BASE64_NO_NEWLINE(t)
 <p>See function definitions in <a href="#funcs" class="ref"></a>.</p>
 <p><strong>Result:</strong> A base64 encoded token that can be linked (via equality) to
 other data assets tokenized with the same Recipient’s private key.</p>
+<h2 id="73-version-3-custodian-tokens-to-ephemeral-tokens">7.3 Version 3: Custodian Tokens to Ephemeral Tokens</h2>
+<p>Before this flow, the Recipient provides its raw 1,568-byte ML-KEM-1024
+public key to the Custodian. The Custodian must authenticate that the
+key belongs to the intended Recipient.</p>
+<p><strong>Inputs:</strong></p>
+<ul>
+<li><strong><code>token</code>:</strong> A base64 encoded v3 token.</li>
+<li><strong><code>recipient_public_key</code>:</strong> The Recipient’s raw ML-KEM-1024 public key
+  (Section 3.3).</li>
+<li><strong><code>private_key_seed</code>:</strong> The Custodian’s 64-byte ML-KEM-1024 private
+  seed (Section 3.3).</li>
+</ul>
+<p><strong>Process:</strong></p>
+<pre><code>b = UNBASE64(token)
+h = DECRYPT_AES_GCM_SIV(b, DERIVE_AES_KEY_V3(private_key_seed))
+(shared_secret, kem_ciphertext) = ML_KEM_1024_ENCAPSULATE(recipient_public_key)
+k = HKDF_SHA384(shared_secret, salt=None,
+                info=UTF8("opprl.v3.transcrypt.aesgcm"), length=32)
+nonce = RANDOM_BYTES(12)
+c = AES_GCM_ENCRYPT(k, nonce, h,
+                    associated_data=UTF8("opprl.v3.transcrypt"))
+e = kem_ciphertext || nonce || c
+return BASE64_NO_NEWLINE(e)
+</code></pre>
+<p><code>ML_KEM_1024_ENCAPSULATE</code> returns the 32-byte shared secret followed by
+the 1,568-byte encapsulation ciphertext. <code>AES_GCM_ENCRYPT</code> uses AES-256-GCM
+with a 12-byte nonce and a 16-byte authentication tag; its output <code>c</code>
+includes the tag. The hash <code>h</code> is the 64-byte SHA-512 value recovered
+from the input token. The resulting binary ephemeral token is exactly
+1,660 bytes: 1,568 bytes of KEM ciphertext, 12 bytes of nonce, and 80
+bytes of AES-GCM ciphertext and tag.
+The nonce must be generated by a cryptographically secure random number
+generator and must not be reused with the same AES-GCM key.</p>
+<h2 id="74-version-3-ephemeral-tokens-to-recipient-tokens">7.4 Version 3: Ephemeral Tokens to Recipient Tokens</h2>
+<p>This flow accepts only v3 ephemeral tokens and the matching Recipient
+private seed.</p>
+<p><strong>Inputs:</strong></p>
+<ul>
+<li><strong><code>ephemeral_token</code>:</strong> A base64 encoded v3 ephemeral token produced by
+  Section 7.3.</li>
+<li><strong><code>private_key_seed</code>:</strong> The Recipient’s 64-byte ML-KEM-1024 private
+  seed (Section 3.3).</li>
+</ul>
+<p><strong>Process:</strong></p>
+<pre><code>b = UNBASE64(ephemeral_token)
+require LENGTH(b) == 1660
+kem_ciphertext = b[0:1568]
+nonce = b[1568:1580]
+c = b[1580:1660]
+shared_secret = ML_KEM_1024_DECAPSULATE(private_key_seed, kem_ciphertext)
+k = HKDF_SHA384(shared_secret, salt=None,
+                info=UTF8("opprl.v3.transcrypt.aesgcm"), length=32)
+h = AES_GCM_DECRYPT(k, nonce, c,
+                    associated_data=UTF8("opprl.v3.transcrypt"))
+t = ENCRYPT_AES_GCM_SIV(h, DERIVE_AES_KEY_V3(private_key_seed))
+return BASE64_NO_NEWLINE(t)
+</code></pre>
+<p>If length validation, KEM decapsulation, or AES-GCM authentication fails,
+the input must be rejected and no token returned. The result is a v3
+token that can be linked by equality with tokens created using the same
+Recipient private seed.</p>
 <h1 id="8-security-engineering-considerations">8. Security Engineering Considerations</h1>
 <p>This section contains information for implementers that falls outside
 the scope of standardized tokenization and linking, but are important
@@ -1621,8 +1789,11 @@ considerations with respect to security and privacy. Ultimately,
 implementers are responsible for making informed architectural decisions
 based on the specific scenarios they are targeting.</p>
 <h2 id="81-secrets-management">8.1 Secrets Management</h2>
-<p>The security of OPPRL replies upon the secrecy of user’s private RSA
-key, and the derived AES key. It is common for multiple individual users
+<p>The security of OPPRL relies on the secrecy of the private key material
+and derived AES key. For v1/v2 this is the RSA private key; for v3 it is
+the ML-KEM-1024 private seed. In v3, the seed is used both for KEM
+decapsulation and as input to token-key derivation, so its compromise
+exposes both operations. It is common for multiple individual users
 (both personnel and systems) within the same user organization to
 collaboratively maintain tokenized data assets, and therefore shared
 access to the organization’s secret key is required.</p>
@@ -1639,8 +1810,9 @@ of vulnerability for a compromised key.</p>
 <p>User’s can perform a one-time Transcryption workflow as described in
 <a href="#transcode" class="ref">Section 7</a> where the user acts as both the
 sending Custodian and the Recipient.</p>
-<p>After rotating encryption keys, users must share their new public RSA
-key with the custodians that send them data. </p>
+<p>After rotating encryption keys, users must share their new public key
+(RSA for v1/v2 or ML-KEM-1024 for v3) with the custodians that send them
+data.</p>
 <p>When data recipients use a key rotation policy, it is recommended that 
 data custodian's sending data should communicate which public
 key they are using. This communication can happen out-of-band or the sender 
@@ -1648,6 +1820,16 @@ can include some form of <a href="https://en.wikipedia.org/wiki/Checksum">checks
 generated from the public key used to transcrypt the tokens into ephemeral
 tokens. This is currently out of scope for the OPPRL protocol.</p>
 <h1 id="references">References</h1>
+<p>[FIPS 203]
+National Institute of Standards and Technology. 2024. “Module-Lattice-Based
+Key-Encapsulation Mechanism Standard.” Federal Information Processing
+Standards Publications (FIPS) 203. Washington, D.C.: U.S. Department of
+Commerce. <a href="https://doi.org/10.6028/NIST.FIPS.203">https://doi.org/10.6028/NIST.FIPS.203</a>.</p>
+<p>[NIST SP 800-38D]
+National Institute of Standards and Technology. 2007. “Recommendation
+for Block Cipher Modes of Operation: Galois/Counter Mode (GCM) and GMAC.”
+Special Publication 800-38D. Washington, D.C.: U.S. Department of Commerce.
+<a href="https://doi.org/10.6028/NIST.SP.800-38D">https://doi.org/10.6028/NIST.SP.800-38D</a>.</p>
 <p>[FIPS 202]
 National Institute of Standards and Technology. 2015. “SHA-3 Standard:
 Permutation-Based Hash and Extendable-Output Functions.” Federal
