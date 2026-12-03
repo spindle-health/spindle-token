@@ -6,7 +6,7 @@ from pyspark.errors import AnalysisException
 from pyspark.sql import Row, SparkSession
 from spindle_token import tokenize
 from spindle_token._cli import TOKEN_SPECS, cli, infer_column_mapping
-from spindle_token.opprl import OpprlV2 as v2
+from spindle_token.opprl import OpprlV2 as v2, OpprlV3 as v3
 
 
 def test_v2_tokens_are_registered():
@@ -16,6 +16,15 @@ def test_v2_tokens_are_registered():
     mapping = infer_column_mapping(["first_name", "email"])
     assert mapping[v2.first_name] == "first_name"
     assert mapping[v2.email] == "email"
+
+
+def test_v3_tokens_are_registered():
+    assert v3.token1.name in TOKEN_SPECS
+    assert v3.token13.name in TOKEN_SPECS
+
+    mapping = infer_column_mapping(["first_name", "email"])
+    assert mapping[v3.first_name] == "first_name"
+    assert mapping[v3.email] == "email"
 
 
 class TestTokenizeCommand:
@@ -882,3 +891,41 @@ class TestTranscryptCommands:
             "test_key.pem",
             "tokens.csv",
         ]
+
+
+class TestKeygenCommand:
+    def test_defaults_to_mlkem_and_writes_usable_keys(self, tmp_path):
+        from cryptography.hazmat.primitives.asymmetric import mlkem
+
+        private_path = tmp_path / "private.key"
+        public_path = tmp_path / "public.key"
+        result = CliRunner().invoke(cli, ["keygen", str(private_path), str(public_path)])
+
+        assert result.exit_code == 0, result.output
+        private_key = mlkem.MLKEM1024PrivateKey.from_seed_bytes(private_path.read_bytes())
+        assert private_key.public_key() == mlkem.MLKEM1024PublicKey.from_public_bytes(
+            public_path.read_bytes()
+        )
+        assert (private_path.stat().st_mode & 0o777) == 0o600
+
+    def test_rsa_writes_pem_keys(self, tmp_path):
+        private_path = tmp_path / "private.pem"
+        public_path = tmp_path / "public.pem"
+        result = CliRunner().invoke(
+            cli, ["keygen", "--algorithm", "rsa", str(private_path), str(public_path)]
+        )
+
+        assert result.exit_code == 0, result.output
+        assert private_path.read_bytes().startswith(b"-----BEGIN PRIVATE KEY-----")
+        assert public_path.read_bytes().startswith(b"-----BEGIN PUBLIC KEY-----")
+
+    def test_refuses_to_overwrite_existing_keys(self, tmp_path):
+        private_path = tmp_path / "private.key"
+        private_path.write_bytes(b"existing")
+        result = CliRunner().invoke(
+            cli, ["keygen", str(private_path), str(tmp_path / "public.key")]
+        )
+
+        assert result.exit_code != 0
+        assert "already exists" in result.output
+        assert private_path.read_bytes() == b"existing"

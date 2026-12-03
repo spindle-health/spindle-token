@@ -2,6 +2,36 @@
 
 All notable changes to `spindle-token` will be documented in this file.
 
+## 3.0.0
+
+The library's major version now matches the newest OPPRL protocol version it
+implements, v3. Existing v0-v2 code keeps working without changes.
+
+### Post-Quantum Cryptography
+
+- Added OPPRL v3 (`OpprlV3`, tokens `opprl_token_1v3` through
+  `opprl_token_13v3`). v3 replaces RSA-OAEP transcryption with ML-KEM
+  (FIPS 203) key encapsulation plus AES-256-GCM, so ephemeral tokens in transit
+  resist "harvest now, decrypt later" attacks by future quantum computers.
+  v3 uses ML-KEM-1024 and HKDF-SHA384, aligning with the NSA's CNSA 2.0
+  parameter choices.
+  v3 tokens use raw ML-KEM keys and cannot be mixed with v0-v2 tokens in one
+  operation. v0, v1 and v2 are unchanged.
+- Added `generate_keys(algorithm="ml-kem" | "rsa")`, which defaults to ML-KEM,
+  and `generate_mlkem_keys()`.
+- Added the `spindle-token keygen` CLI command, which defaults to ML-KEM keys.
+- Added `get_opprl_v3_tokens()` and `get_opprl_v3_token_by_name()` to the
+  Spark-free `spindle_token.opprl.metadata` module.
+- `PROTOCOL.md` is now version 1.1 and specifies OPPRL v3.
+
+### Documentation
+
+- The getting-started guide, CLI docs and Databricks notebooks now use OPPRL v3
+  and ML-KEM keys.
+- Added a guide to migrating from OPPRL v2 to v3. v3 tokens do not match v2
+  tokens, so existing datasets must be re-tokenized from PII to link with v3
+  data.
+
 ## 2.4.2
 
 ### Security and Compatibility

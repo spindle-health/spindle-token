@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import shutil
 import tempfile
 from collections.abc import Iterable, Iterator, Mapping
@@ -31,6 +32,7 @@ class _LazyTokenSpecs(Mapping[str, Token]):
                 from spindle_token.opprl.v0 import OpprlV0 as v0
                 from spindle_token.opprl.v1 import OpprlV1 as v1
                 from spindle_token.opprl.v2 import OpprlV2 as v2
+                from spindle_token.opprl.v3 import OpprlV3 as v3
             except ModuleNotFoundError as exc:
                 if _is_missing_pyspark(exc):
                     raise _spark_error() from exc
@@ -66,6 +68,19 @@ class _LazyTokenSpecs(Mapping[str, Token]):
                 v2.token11.name: v2.token11,
                 v2.token12.name: v2.token12,
                 v2.token13.name: v2.token13,
+                v3.token1.name: v3.token1,
+                v3.token2.name: v3.token2,
+                v3.token3.name: v3.token3,
+                v3.token4.name: v3.token4,
+                v3.token5.name: v3.token5,
+                v3.token6.name: v3.token6,
+                v3.token7.name: v3.token7,
+                v3.token8.name: v3.token8,
+                v3.token9.name: v3.token9,
+                v3.token10.name: v3.token10,
+                v3.token11.name: v3.token11,
+                v3.token12.name: v3.token12,
+                v3.token13.name: v3.token13,
             }
         return self._data
 
@@ -92,22 +107,23 @@ class _LazyColumnAttributes(Mapping[str, list[PiiAttribute]]):
                 from spindle_token.opprl.v0 import OpprlV0 as v0
                 from spindle_token.opprl.v1 import OpprlV1 as v1
                 from spindle_token.opprl.v2 import OpprlV2 as v2
+                from spindle_token.opprl.v3 import OpprlV3 as v3
             except ModuleNotFoundError as exc:
                 if _is_missing_pyspark(exc):
                     raise _spark_error() from exc
                 raise
 
             self._data = {
-                "first_name": [v0.first_name, v1.first_name, v2.first_name],
-                "last_name": [v0.last_name, v1.last_name, v2.last_name],
-                "gender": [v0.gender, v1.gender, v2.gender],
-                "birth_date": [v0.birth_date, v1.birth_date, v2.birth_date],
-                "email": [v1.email, v2.email],
-                "hem": [v1.hem, v2.hem],
-                "phone": [v1.phone, v2.phone],
-                "ssn": [v1.ssn, v2.ssn],
-                "group_number": [v1.group_number, v2.group_number],
-                "member_id": [v1.member_id, v2.member_id],
+                "first_name": [v0.first_name, v1.first_name, v2.first_name, v3.first_name],
+                "last_name": [v0.last_name, v1.last_name, v2.last_name, v3.last_name],
+                "gender": [v0.gender, v1.gender, v2.gender, v3.gender],
+                "birth_date": [v0.birth_date, v1.birth_date, v2.birth_date, v3.birth_date],
+                "email": [v1.email, v2.email, v3.email],
+                "hem": [v1.hem, v2.hem, v3.hem],
+                "phone": [v1.phone, v2.phone, v3.phone],
+                "ssn": [v1.ssn, v2.ssn, v3.ssn],
+                "group_number": [v1.group_number, v2.group_number, v3.group_number],
+                "member_id": [v1.member_id, v2.member_id, v3.member_id],
             }
         return self._data
 
@@ -199,7 +215,7 @@ def common_options(func):
         "--key",
         envvar=_PRIVATE_KEY_ENV_VAR + "_FILE",
         type=click.File(mode="rb"),
-        help="The PEM file containing your private key.",
+        help="The private key file: RSA PEM for v1/v2 or a raw ML-KEM-1024 seed for v3.",
     )(func)
     return func
 
@@ -269,6 +285,37 @@ def tokenize(
         write_single_file(dfw, str(output_path))
     else:
         dfw.save(str(output_path))
+
+
+@cli.command()
+@click.option(
+    "-a",
+    "--algorithm",
+    type=click.Choice(("ml-kem", "rsa"), case_sensitive=False),
+    default="ml-kem",
+    show_default=True,
+    help="ml-kem keys are used with OPPRL v3 tokens; rsa keys with v1/v2 tokens.",
+)
+@click.argument("private_key", type=click.Path(exists=False, dir_okay=False))
+@click.argument("public_key", type=click.Path(exists=False, dir_okay=False))
+def keygen(algorithm: str, private_key: str, public_key: str):
+    """Generate a new key pair.
+
+    Writes the secret key to PRIVATE_KEY and the shareable key to PUBLIC_KEY. Existing files are
+    never overwritten. ML-KEM keys are written as raw bytes and RSA keys as PEM, matching what
+    the --key and --recipient options expect.
+    """
+    from spindle_token import generate_keys
+
+    for path in (private_key, public_key):
+        if Path(path).exists():
+            raise click.ClickException(f"{path} already exists; refusing to overwrite it.")
+
+    private, public = generate_keys(algorithm.lower())  # type: ignore[arg-type]
+    fd = os.open(private_key, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "wb") as f:
+        f.write(private)
+    Path(public_key).write_bytes(public)
 
 
 @cli.group()
@@ -345,7 +392,7 @@ def _run_transcrypt(
     "--recipient",
     envvar=_RECIPIENT_PUBLIC_KEY_ENV_VAR + "_FILE",
     type=click.File(mode="rb"),
-    help="The PEM file containing the recipients public key.",
+    help="The recipient public key file: RSA PEM for v1/v2 or raw ML-KEM-1024 bytes for v3.",
 )
 @common_options
 @click.argument("input", type=click.Path(exists=True))

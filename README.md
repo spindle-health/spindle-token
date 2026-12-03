@@ -44,10 +44,18 @@ See the [getting started guide](https://token.spindlehealth.com/guides/getting-s
 
 The full [API](https://token.spindlehealth.com/api/) and an [example usage on Databricks](https://token.spindlehealth.com/guides/databricks/) are also provided on the project's web page.
 
+## Migrating from OPPRL V2 to V3
+
+New integrations should use `OpprlV3`, the post-quantum version of the protocol.
+It uses ML-KEM-1024 keys instead of RSA keys, and its tokens do not match V2
+tokens, even for identical PII. Existing V1/V2 code keeps working unchanged in
+spindle-token 3.x. See the
+[migration guide](https://token.spindlehealth.com/guides/migrating-to-v3/) for
+the steps.
+
 ## Migrating from OPPRL V1 to V2
 
-New integrations should use `OpprlV2`. The current examples in this repository
-use V2 unless they are explicitly historical.
+If you are staying on RSA keys, use `OpprlV2` rather than `OpprlV1`.
 
 If you already have code that imports `OpprlV1`, the migration path is usually a
 small mechanical change:
