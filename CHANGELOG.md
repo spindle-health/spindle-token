@@ -24,6 +24,14 @@ implements, v3. Existing v0-v2 code keeps working without changes.
   Spark-free `spindle_token.opprl.metadata` module.
 - `PROTOCOL.md` is now version 1.1 and specifies OPPRL v3.
 
+### Documentation
+
+- The getting-started guide, CLI docs and Databricks notebooks now use OPPRL v3
+  and ML-KEM keys.
+- Added a guide to migrating from OPPRL v2 to v3. v3 tokens do not match v2
+  tokens, so existing datasets must be re-tokenized from PII to link with v3
+  data.
+
 ## 2.4.2
 
 ### Security and Compatibility
