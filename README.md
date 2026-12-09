@@ -104,7 +104,7 @@ Please refer to the spindle-token [contributing guide](https://token.spindleheal
 
 ### Individuals that have contributed to spindle-token
 
-* [Julie Ferris](https://github.com/queenofclaims) - @queenofclains
+* [Julie Ferris](https://github.com/queenofrwd) - @queenofrwd
 * [Rich Ferris](https://github.com/rtferris) - @rtferris
 * [Erik Dreyer](https://github.com/edreyer) - @edreyer
 * [Eddie Pantridge](https://github.com/erp12) - @erp12
