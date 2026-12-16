@@ -55,39 +55,41 @@ Public keys don't need to be managed as secrets. For v1/v2, specify the recipien
 
 ### Generating New Keys
 
-New deployments should use OPPRL v3, which uses the post-quantum ML-KEM key encapsulation mechanism instead of RSA. `generate_keys()` defaults to ML-KEM and returns a `tuple` of 2 `bytes` values: the private key, which you must keep secret, and the public key, which you share with the parties you will receive data from.
+New deployments should use OPPRL v3, which uses the post-quantum ML-KEM key encapsulation mechanism instead of RSA. Use OPPRL v2 RSA keys only for data you still exchange with partners who have not migrated. `generate_keys()` defaults to ML-KEM and returns a `tuple` of 2 `bytes` values: the private key, which you must keep secret, and the public key, which you share with the parties you will receive data from.
 
-```python
-from spindle_token import generate_keys
+The code examples in this guide have a tab for each OPPRL version. Pick a version on any example and every example switches with it.
 
-private_seed, public_key = generate_keys()  # Same as generate_keys("ml-kem")
-```
+=== "OPPRL v3"
 
-ML-KEM keys are raw bytes, not PEM: the private key is a 64-byte seed and the public key is 1,568 bytes. Pass these byte values directly to the tokenization and transcryption functions. If you use the environment variables instead, set `SPINDLE_TOKEN_PRIVATE_KEY` to the base64-encoded seed and `SPINDLE_TOKEN_RECIPIENT_PUBLIC_KEY` to the base64-encoded public key. Line-wrapped base64, such as the default output of the `base64` command, is accepted. You can also write a key pair to files from the command line with `spindle-token keygen private.key public.key`.
+    ```python
+    from spindle_token import generate_keys
+
+    private_seed, public_key = generate_keys()  # Same as generate_keys("ml-kem")
+    ```
+
+    ML-KEM keys are raw bytes, not PEM: the private key is a 64-byte seed and the public key is 1,568 bytes. Pass these byte values directly to the tokenization and transcryption functions. If you use the environment variables instead, set `SPINDLE_TOKEN_PRIVATE_KEY` to the base64-encoded seed and `SPINDLE_TOKEN_RECIPIENT_PUBLIC_KEY` to the base64-encoded public key. Line-wrapped base64, such as the default output of the `base64` command, is accepted. You can also write a key pair to files from the command line with `spindle-token keygen private.key public.key`.
+
+=== "OPPRL v2"
+
+    ```python
+    from spindle_token import generate_keys
+
+    private, public = generate_keys("rsa")  # Or generate_pem_keys(key_size=...)
+
+    print(private.decode())
+    # -----BEGIN PRIVATE KEY-----
+    # ... [ Base64-encoded private key ] ...
+    # -----END PRIVATE KEY-----
+
+    print(public.decode())
+    # -----BEGIN PUBLIC KEY-----
+    # ... [ Base64-encoded public key ] ...
+    # -----END PUBLIC KEY-----
+    ```
+
+    OPPRL v1 and v2 use RSA keys in the [PEM](https://en.wikipedia.org/wiki/Privacy-Enhanced_Mail) encoding. Private keys should use the [PKCS #8](https://en.wikipedia.org/wiki/PKCS_8) format and public keys should be formatted as [SubjectPublicKeyInfo](https://www.rfc-editor.org/rfc/rfc5280#section-4.1). It is recommended to use a key size of 2048 bits. You can also generate these keys with tools like [`openssl`](https://www.openssl.org/), or from the command line with `spindle-token keygen --algorithm rsa private.pem public.pem`. You can decode these keys into strings of text (using UTF-8) or write them into a `.pem` file for later use.
 
 Process v3 tokens separately from tokens of other protocol versions. Their key formats differ and their tokens do not match.
-
-#### RSA keys for OPPRL v1/v2
-
-OPPRL v1 and v2 use RSA keys in the [PEM](https://en.wikipedia.org/wiki/Privacy-Enhanced_Mail) encoding. Private keys should use the [PKCS #8](https://en.wikipedia.org/wiki/PKCS_8) format and public keys should be formatted as [SubjectPublicKeyInfo](https://www.rfc-editor.org/rfc/rfc5280#section-4.1). It is recommended to use a key size of 2048 bits.
-
-You can generate these keys using tools like [`openssl`](https://www.openssl.org/), or with `generate_keys("rsa")` or `generate_pem_keys()` from spindle-token. You can decode these keys into strings of text (using UTF-8) or write them into a `.pem` file for later use.
-
-``` python
-from spindle_token import generate_pem_keys
-
-private, public = generate_pem_keys()  # Or provide key_size=
-
-print(private.decode())
-# -----BEGIN PRIVATE KEY-----
-# ... [ Base64-encoded private key ] ...
-# -----END PRIVATE KEY-----
-
-print(public.decode())
-# -----BEGIN PUBLIC KEY-----
-# ... [ Base64-encoded public key ] ...
-# -----END PUBLIC KEY-----
-```
 
 ## Tokenization
 
@@ -120,38 +122,67 @@ pii.show()
 
 To perform tokenization, call the `tokenize` function and pass it the PII `DataFrame`, a column mapping, a collection of specifications for token you want to generate, and the private key.
 
-```python
-from spindle_token import tokenize
-from spindle_token.opprl import OpprlV3
+=== "OPPRL v3"
 
-tokens = tokenize(
-    pii,
-    col_mapping={
-        OpprlV3.first_name: "first_name",
-        OpprlV3.last_name: "last_name",
-        OpprlV3.gender: "gender",
-        OpprlV3.birth_date: "birth_date",
-    },
-    tokens=[OpprlV3.token1, OpprlV3.token2, OpprlV3.token3],
-).drop("first_name", "last_name", "gender", "birth_date")
-# +-----+--------------------+--------------------+--------------------+
-# |label|     opprl_token_1v3|     opprl_token_2v3|     opprl_token_3v3|
-# +-----+--------------------+--------------------+--------------------+
-# |    1|...|...|...|
-# |    1|...|...|...|
-# |    2|...|...|...|
-# |    3|...|...|...|
-# |    4|...|...|...|
-# +-----+--------------------+--------------------+--------------------+
-```
+    ```python
+    from spindle_token import tokenize
+    from spindle_token.opprl import OpprlV3
+
+    tokens = tokenize(
+        pii,
+        col_mapping={
+            OpprlV3.first_name: "first_name",
+            OpprlV3.last_name: "last_name",
+            OpprlV3.gender: "gender",
+            OpprlV3.birth_date: "birth_date",
+        },
+        tokens=[OpprlV3.token1, OpprlV3.token2, OpprlV3.token3],
+    ).drop("first_name", "last_name", "gender", "birth_date")
+    # +-----+--------------------+--------------------+--------------------+
+    # |label|     opprl_token_1v3|     opprl_token_2v3|     opprl_token_3v3|
+    # +-----+--------------------+--------------------+--------------------+
+    # |    1|...|...|...|
+    # |    1|...|...|...|
+    # |    2|...|...|...|
+    # |    3|...|...|...|
+    # |    4|...|...|...|
+    # +-----+--------------------+--------------------+--------------------+
+    ```
+
+=== "OPPRL v2"
+
+    ```python
+    from spindle_token import tokenize
+    from spindle_token.opprl import OpprlV2
+
+    tokens = tokenize(
+        pii,
+        col_mapping={
+            OpprlV2.first_name: "first_name",
+            OpprlV2.last_name: "last_name",
+            OpprlV2.gender: "gender",
+            OpprlV2.birth_date: "birth_date",
+        },
+        tokens=[OpprlV2.token1, OpprlV2.token2, OpprlV2.token3],
+    ).drop("first_name", "last_name", "gender", "birth_date")
+    # +-----+--------------------+--------------------+--------------------+
+    # |label|     opprl_token_1v2|     opprl_token_2v2|     opprl_token_3v2|
+    # +-----+--------------------+--------------------+--------------------+
+    # |    1|...|...|...|
+    # |    1|...|...|...|
+    # |    2|...|...|...|
+    # |    3|...|...|...|
+    # |    4|...|...|...|
+    # +-----+--------------------+--------------------+--------------------+
+    ```
 
 For OPPRL tokens, the column names used for token columns are the OPPRL token names. See the OPPRL protocol for more information on understanding the token name format.
 
 Notice that both records with `label = 1` received the same pair of tokens despite slight representation differences in the original PII.
 
-The `col_mapping` argument is a dictionary that maps standard OPPRL attributes -- logical types of PII fields -- to the corresponding column names from the `pii` DataFrame. This tells spindle-health how to normalize and enhance the values found in each column. For example, the `OpprlV3.first_name` object will apply the name cleaning rules of version 3 of the OPPRL protocol to the values found in the `first_name` column. Spindle-token will also use this mapping to determine how to derive other PII attributes (such as first initial, soundex, and metaphone encodings) used to construct some tokens.
+The `col_mapping` argument is a dictionary that maps standard OPPRL attributes -- logical types of PII fields -- to the corresponding column names from the `pii` DataFrame. This tells spindle-health how to normalize and enhance the values found in each column. For example, the `OpprlV3.first_name` object will apply the name cleaning rules of version 3 of the OPPRL protocol to the values found in the `first_name` column, and `OpprlV2.first_name` applies those of version 2. Spindle-token will also use this mapping to determine how to derive other PII attributes (such as first initial, soundex, and metaphone encodings) used to construct some tokens.
 
-The `tokens` argument is collection of OPPRL token specifications. Each token specification denotes a PII fields to jointly hash and encrypt to create a token. This guide uses three of the 13 token specifications in the v3 protocol, described below:
+The `tokens` argument is collection of OPPRL token specifications. Each token specification denotes a PII fields to jointly hash and encrypt to create a token. This guide uses three of the 13 token specifications that every OPPRL version (v1, v2 and v3) defines, described below:
 
 | Token | Fields to jointly encrypt |
 |-|-|
@@ -163,7 +194,7 @@ The `tokens` argument is collection of OPPRL token specifications. Each token sp
 >
 > Each use case has a different tolerance for false positive and false negative matches. By producing multiple tokens for each record using PII attributes, each user can customize their match logic to trade-off between different kinds of match errors. Linking records that match on _any_ token will result in fewer false negatives, and linking records that match _all_ tokens will result in fewer false positives. User can design their own match strategies by using subsets of tokens.
 
-The examples in this guide use OPPRL v3, the post-quantum version of the protocol, which new integrations should use. `OpprlV2` and `OpprlV1` remain available, and their tokens are unchanged. v3 tokens do not match v1/v2 tokens. See [Migrating from OPPRL v2 to v3](./migrating-to-v3.md) before switching existing datasets.
+New integrations should use OPPRL v3, the post-quantum version of the protocol. `OpprlV2` and `OpprlV1` remain available, and their tokens are unchanged. v3 tokens do not match v1/v2 tokens. See [Migrating from OPPRL v2 to v3](./migrating-to-v3.md) before switching existing datasets.
 
 ## Transcryption and Ephemeral Tokens
 
@@ -181,28 +212,53 @@ Furthermore, records from the same dataset that have identical PII will be assig
 
 Spindle-token provides the `transcrypt_out` function in for the sender to call on their tokenized datasets. In the following code snippet, notice the 2 records pertaining to the same subject (`label = 1`) no longer have identical tokens. The `tokens_to_send` DataFrame can safely be written files or a database and delivered to the recipient.
 
-```python
-from spindle_token import transcrypt_out
-from spindle_token.opprl import OpprlV3
+=== "OPPRL v3"
 
-tokens_to_send = transcrypt_out(
-    tokens,
-    tokens=(OpprlV3.token1, OpprlV3.token2, OpprlV3.token3),
-    recipient_public_key=partner_public_key,  # The recipient's raw ML-KEM public key bytes
-)
-tokens_to_send.show()
-# +-----+--------------------+--------------------+--------------------+
-# |label|     opprl_token_1v3|     opprl_token_2v3|     opprl_token_3v3|
-# +-----+--------------------+--------------------+--------------------+
-# |    1|...|...|...|
-# |    1|...|...|...|
-# |    2|...|...|...|
-# |    3|...|...|...|
-# |    4|...|...|...|
-# +-----+--------------------+--------------------+--------------------+
-```
+    ```python
+    from spindle_token import transcrypt_out
+    from spindle_token.opprl import OpprlV3
 
-The `tokens` argument is a iterable collection containing the token specifications of the tokens to transcrypt. It is expected that the input DataFrame has columns with the same name as the `name` attribute of the token specification. For example, `OpprlV3.token3.name` is `opprl_token_3v3` and therefore the DataFrame must contain a column with that name. See the OPPRL protocol for more information on understanding the token name format.
+    tokens_to_send = transcrypt_out(
+        tokens,
+        tokens=(OpprlV3.token1, OpprlV3.token2, OpprlV3.token3),
+        recipient_public_key=partner_public_key,  # The recipient's raw ML-KEM public key bytes
+    )
+    tokens_to_send.show()
+    # +-----+--------------------+--------------------+--------------------+
+    # |label|     opprl_token_1v3|     opprl_token_2v3|     opprl_token_3v3|
+    # +-----+--------------------+--------------------+--------------------+
+    # |    1|...|...|...|
+    # |    1|...|...|...|
+    # |    2|...|...|...|
+    # |    3|...|...|...|
+    # |    4|...|...|...|
+    # +-----+--------------------+--------------------+--------------------+
+    ```
+
+=== "OPPRL v2"
+
+    ```python
+    from spindle_token import transcrypt_out
+    from spindle_token.opprl import OpprlV2
+
+    tokens_to_send = transcrypt_out(
+        tokens,
+        tokens=(OpprlV2.token1, OpprlV2.token2, OpprlV2.token3),
+        recipient_public_key=partner_public_key,  # The recipient's RSA public key, PEM bytes
+    )
+    tokens_to_send.show()
+    # +-----+--------------------+--------------------+--------------------+
+    # |label|     opprl_token_1v2|     opprl_token_2v2|     opprl_token_3v2|
+    # +-----+--------------------+--------------------+--------------------+
+    # |    1|...|...|...|
+    # |    1|...|...|...|
+    # |    2|...|...|...|
+    # |    3|...|...|...|
+    # |    4|...|...|...|
+    # +-----+--------------------+--------------------+--------------------+
+    ```
+
+The `tokens` argument is a iterable collection containing the token specifications of the tokens to transcrypt. It is expected that the input DataFrame has columns with the same name as the `name` attribute of the token specification. For example, `OpprlV3.token3.name` is `opprl_token_3v3` (and `OpprlV2.token3.name` is `opprl_token_3v2`) and therefore the DataFrame must contain a column with that name. See the OPPRL protocol for more information on understanding the token name format.
 
 The `recipient_public_key` argument is the public key provided by the intended recipient.
 
@@ -212,25 +268,49 @@ The `transcrypt_in` function provides the transcryption process for the recipien
 
 Notice that the first 2 records pertaining to the same subject (label = 1) have identical tokens again, but do these tokens are not the same as the original tokens because they are encrypted with the scheme for the recipient.
 
-```python
-from spindle_token import transcrypt_in
-from spindle_token.opprl import OpprlV3
+=== "OPPRL v3"
 
-tokens_received = transcrypt_in(
-    tokens_to_send,
-    tokens=(OpprlV3.token1, OpprlV3.token2, OpprlV3.token3),
-)
-tokens_received.show()
-# +-----+--------------------+--------------------+--------------------+
-# |label|     opprl_token_1v3|     opprl_token_2v3|     opprl_token_3v3|
-# +-----+--------------------+--------------------+--------------------+
-# |    1|...|...|...|
-# |    1|...|...|...|
-# |    2|...|...|...|
-# |    3|...|...|...|
-# |    4|...|...|...|
-# +-----+--------------------+--------------------+--------------------+
-```
+    ```python
+    from spindle_token import transcrypt_in
+    from spindle_token.opprl import OpprlV3
+
+    tokens_received = transcrypt_in(
+        tokens_to_send,
+        tokens=(OpprlV3.token1, OpprlV3.token2, OpprlV3.token3),
+    )
+    tokens_received.show()
+    # +-----+--------------------+--------------------+--------------------+
+    # |label|     opprl_token_1v3|     opprl_token_2v3|     opprl_token_3v3|
+    # +-----+--------------------+--------------------+--------------------+
+    # |    1|...|...|...|
+    # |    1|...|...|...|
+    # |    2|...|...|...|
+    # |    3|...|...|...|
+    # |    4|...|...|...|
+    # +-----+--------------------+--------------------+--------------------+
+    ```
+
+=== "OPPRL v2"
+
+    ```python
+    from spindle_token import transcrypt_in
+    from spindle_token.opprl import OpprlV2
+
+    tokens_received = transcrypt_in(
+        tokens_to_send,
+        tokens=(OpprlV2.token1, OpprlV2.token2, OpprlV2.token3),
+    )
+    tokens_received.show()
+    # +-----+--------------------+--------------------+--------------------+
+    # |label|     opprl_token_1v2|     opprl_token_2v2|     opprl_token_3v2|
+    # +-----+--------------------+--------------------+--------------------+
+    # |    1|...|...|...|
+    # |    1|...|...|...|
+    # |    2|...|...|...|
+    # |    3|...|...|...|
+    # |    4|...|...|...|
+    # +-----+--------------------+--------------------+--------------------+
+    ```
 
 As with `transcrypt_out`, the `tokens` argument is a iterable collection containing the token specifications of the tokens to transcrypt. The input DataFrame is expected to include columns with names matching the  `.name` of each token specification.
 

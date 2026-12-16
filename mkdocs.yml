@@ -27,6 +27,9 @@ nav:
 
 theme:
   name: material
+  features:
+    # Switching a content tab (e.g. OPPRL v2 / v3) switches every tab with the same label, site-wide.
+    - content.tabs.link
   palette:
     - media: "(prefers-color-scheme)"
       toggle:
@@ -66,6 +69,8 @@ markdown_extensions:
   - mkdocs-click
   - attr_list
   - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
   - pymdownx.emoji:
       emoji_index: !!python/name:material.extensions.emoji.twemoji
       emoji_generator: !!python/name:material.extensions.emoji.to_svg
