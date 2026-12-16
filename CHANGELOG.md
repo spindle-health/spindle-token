@@ -2,6 +2,14 @@
 
 All notable changes to `spindle-token` will be documented in this file.
 
+## 3.0.1
+
+### Package metadata
+
+- The package author is now listed as Spindle Health.
+- Updated the list of individual contributors in the README, which is also
+  the project description on PyPI.
+
 ## 3.0.0
 
 The library's major version now matches the newest OPPRL protocol version it
