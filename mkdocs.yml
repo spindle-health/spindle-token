@@ -1,4 +1,9 @@
 site_name: Spindle Token
+
+# Internal planning notes live in docs/superpowers/; keep them off the public site.
+exclude_docs: |
+  /superpowers/
+
 nav:
   - Home: README.md
   - Getting Started: guides/getting-started.md
