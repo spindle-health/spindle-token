@@ -988,23 +988,44 @@
   
       dataclass
   " href="../../api/#spindle_token.core.Token">spindle_token.core.Token</a> class and provide the required arguments.</p>
-<p>The following code example creates a new <code>Token</code> definition called <code>"my_custom_token"</code> that tokenizes the first initial, the metaphone phonetic encoding of the last name, and the birth date. All fields are combined, hashed, and encrypted according to v2 of the OPPRL protocol.</p>
+<p>The following code example creates a new <code>Token</code> definition called <code>"my_custom_token"</code> that tokenizes the first initial, the metaphone phonetic encoding of the last name, and the birth date. All fields are combined, hashed, and encrypted according to the OPPRL version you choose: v3 (ML-KEM keys) or v2 (RSA keys). Pick a version on the example below and every version-specific example on the site switches with it.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">OPPRL v3</label><label for="__tabbed_1_2">OPPRL v2</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">Token</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token.opprl</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpprlV3</span>
+
+<span class="n">my_token</span> <span class="o">=</span> <span class="n">Token</span><span class="p">(</span>
+    <span class="s2">&quot;my_custom_token&quot;</span><span class="p">,</span>
+    <span class="n">OpprlV3</span><span class="o">.</span><span class="n">protocol</span><span class="p">,</span>
+    <span class="n">attribute_ids</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">OpprlV3</span><span class="o">.</span><span class="n">first_name</span><span class="o">.</span><span class="n">initial</span><span class="o">.</span><span class="n">attr_id</span><span class="p">,</span>
+        <span class="n">OpprlV3</span><span class="o">.</span><span class="n">last_name</span><span class="o">.</span><span class="n">metaphone</span><span class="o">.</span><span class="n">attr_id</span><span class="p">,</span>
+        <span class="n">OpprlV3</span><span class="o">.</span><span class="n">birth_date</span><span class="o">.</span><span class="n">attr_id</span><span class="p">,</span>
+    <span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">Token</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">spindle_token.opprl</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpprlV2</span>
 
 <span class="n">my_token</span> <span class="o">=</span> <span class="n">Token</span><span class="p">(</span>
     <span class="s2">&quot;my_custom_token&quot;</span><span class="p">,</span>
     <span class="n">OpprlV2</span><span class="o">.</span><span class="n">protocol</span><span class="p">,</span>
-    <span class="n">attributes</span><span class="o">=</span><span class="p">[</span>
-        <span class="n">OpprlV2</span><span class="o">.</span><span class="n">first_name</span><span class="o">.</span><span class="n">initial</span><span class="p">,</span>
-        <span class="n">OpprlV2</span><span class="o">.</span><span class="n">last_name</span><span class="o">.</span><span class="n">metaphone</span><span class="p">,</span>
-        <span class="n">OpprlV2</span><span class="o">.</span><span class="n">birth_date</span><span class="p">,</span>
-    <span class="p">]</span>
+    <span class="n">attribute_ids</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">OpprlV2</span><span class="o">.</span><span class="n">first_name</span><span class="o">.</span><span class="n">initial</span><span class="o">.</span><span class="n">attr_id</span><span class="p">,</span>
+        <span class="n">OpprlV2</span><span class="o">.</span><span class="n">last_name</span><span class="o">.</span><span class="n">metaphone</span><span class="o">.</span><span class="n">attr_id</span><span class="p">,</span>
+        <span class="n">OpprlV2</span><span class="o">.</span><span class="n">birth_date</span><span class="o">.</span><span class="n">attr_id</span><span class="p">,</span>
+    <span class="p">],</span>
 <span class="p">)</span>
 </code></pre></div>
+</div>
+</div>
+</div>
 <p>The <code>name</code> attribute will be used as the the column name expected by the other spindle-token functions. Thus, it must only contain character that are safe in column names and each logically distinct <code>Token</code> instance should have a unique name. </p>
-<p>The <code>protocol</code> argument can be any implementation of <a class="autorefs autorefs-internal" href="../../api/#spindle_token.core.TokenProtocolFactory">TokenProtocolFactory</a> but for the remainder of this section we will use the OPPRLv2 implementation provided by spindle-token. See <a href="#custom-protocol">this section</a> for more details.</p>
-<p>The instances of <a class="autorefs autorefs-internal" href="../../api/#spindle_token.core.PiiAttribute">PiiAttribute</a> in the <code>attributes</code> argument determine the PII fields to jointly tokenize into a single token. This guide uses <code>PiiAttribute</code> objects for OPPRLv2 that are built-in to the spindle-health library. See <a href="#custom-pii">Custom PII Attributes</a> for a guide on defining your own PII.</p>
+<p>The <code>protocol</code> argument can be any implementation of <a class="autorefs autorefs-internal" href="../../api/#spindle_token.core.TokenProtocolFactory">TokenProtocolFactory</a> but for the remainder of this section we will use the OPPRL v3 or v2 implementation provided by spindle-token. A custom token built on <code>OpprlV3.protocol</code> uses ML-KEM keys, so it cannot be processed in the same operation as tokens of other versions. See <a href="#custom-protocol">this section</a> for more details.</p>
+<p>The attribute IDs in the <code>attribute_ids</code> argument identify the <a class="autorefs autorefs-internal" href="../../api/#spindle_token.core.PiiAttribute">PiiAttribute</a> fields to jointly tokenize into a single token. Each ID must belong to an attribute in the <code>col_mapping</code> you pass to <code>tokenize</code>, or to one derived from it (such as the first initial of a first name). This guide uses <code>PiiAttribute</code> objects for OPPRL v3 or v2 that are built-in to the spindle-health library. See <a href="#custom-pii">Custom PII Attributes</a> for a guide on defining your own PII.</p>
 <p>We can pass <code>my_token</code> to the core spindle-token functions -- such as <code>tokenize</code>, <code>transcrypt_out</code>, and <code>transcrypt_in</code> -- alongside the OPPRL tokens or other custom token specifications.</p>
 <h1 id="custom-pii-attributes"><a name="custom-pii"></a> Custom PII Attributes</h1>
 <p>The OPPRL provides specifications for normalizing and transforming some commonly used PII attributes to account for representation differences that often don't indicate a different true identity for the subject. For example, the OPPRL protocol calls for first names to have their capitalization changed to uppercase and strings of whitespace replaced with a single space character among other normalizations. Furthermore, a "first initial" attributes can be derived from a normalized first name attribute by taking the first letter.</p>
@@ -1054,6 +1075,8 @@
             </div>
           
           
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
 <script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
         </div>
         
@@ -1089,7 +1112,7 @@
     
     
       
-      <script id="__config" type="application/json">{"base": "../..", "features": [], "search": "../../assets/javascripts/workers/search.d50fe291.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"base": "../..", "features": ["content.tabs.link"], "search": "../../assets/javascripts/workers/search.d50fe291.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
       <script src="../../assets/javascripts/bundle.13a4f30d.min.js"></script>
